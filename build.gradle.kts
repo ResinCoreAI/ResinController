@@ -18,8 +18,8 @@ val loader = when {
 
 modstitch {
     metadata {
-        modId = "controlify"
-        modName = "Controlify"
+        modId = "resincontroller"
+        modName = "Resin Controller"
     }
 
     mixin {

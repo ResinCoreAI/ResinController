@@ -8,6 +8,7 @@ modId = "${mod_id}"
 version = "${mod_version}"
 displayName = "${mod_name}"
 authors = "${mod_author}"
+credits = "Built on Controlify by isXander (LGPL-3.0) and Controllable by MrCrayfish (MIT)."
 description = '''
 ${mod_description}
 '''

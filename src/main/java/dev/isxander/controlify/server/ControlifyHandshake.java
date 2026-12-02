@@ -35,9 +35,9 @@ public class ControlifyHandshake {
                     }
 
                     if (packet.protocolVersion() > PROTOCOL_VERSION) {
-                        handler.disconnect(Component.literal("Server has an old version of Controlify installed and is incompatible with this client.").withStyle(ChatFormatting.RED));
+                        handler.disconnect(Component.literal("Server has an old version of Controlify or Resin Controller installed and is incompatible with this client.").withStyle(ChatFormatting.RED));
                     } else if (packet.protocolVersion() < PROTOCOL_VERSION) {
-                        handler.disconnect(Component.literal("Client has an old version of Controlify installed and is incompatible with this server.").withStyle(ChatFormatting.RED));
+                        handler.disconnect(Component.literal("Client has an old version of Controlify or Resin Controller installed and is incompatible with this server.").withStyle(ChatFormatting.RED));
                     }
                 }
         );

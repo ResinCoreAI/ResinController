@@ -77,7 +77,7 @@ public class NeoforgePlatformMainImpl implements PlatformMainUtilImpl {
 
     @Override
     public String getControlifyVersion() {
-        return ModList.get().getModFileById("controlify").versionString();
+        return ModList.get().getModFileById("resincontroller").versionString();
     }
 
     @Override

@@ -25,7 +25,7 @@ modstitch.apply {
         modVersion = "${project.modVersion}+${stonecutter.current.project}"
         modGroup = "dev.isxander"
         modLicense = "LGPL-3.0-or-later"
-        modAuthor = "isXander"
+        modAuthor = "Puirkle"
         prop("modDescription") { modDescription = it }
 
         prop("packFormat") { replacementProperties.put("pack_format", it) }
