@@ -90,7 +90,7 @@ public class SDLNativesLoader {
 			return Optional.empty();
 		}
 
-		Optional<Sdl> sdl =  PlatformMainUtil.getModFileInputStream("controlify", NATIVE_SDL_PATH)
+		Optional<Sdl> sdl =  PlatformMainUtil.getModFileInputStream("resincontroller", NATIVE_SDL_PATH)
 			.flatMap(path -> loadFromInputStream(sdlLoader, path));
 
 		sdl.ifPresent(_ -> LOGGER.log("Loaded SDL from controlify"));

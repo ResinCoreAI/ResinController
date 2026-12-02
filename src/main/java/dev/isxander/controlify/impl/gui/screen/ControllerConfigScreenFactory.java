@@ -100,7 +100,7 @@ public class ControllerConfigScreenFactory {
 		var generalCategory = createGeneralCategory(settings, defaults, controller); // must be last for new options
 
 		var yacl = YetAnotherConfigLib.createBuilder()
-				.title(Component.literal("Controlify"))
+				.title(Component.literal("Resin Controller"))
 				.category(generalCategory)
 				.category(aimingCategory)
 				.save(() -> {

@@ -14,7 +14,7 @@ val modVersion = providers.gradleProperty("mod.version").get()
 val minecraftVersion = property("dep.minecraft")!!.toString()
 version = "$modVersion+mc$minecraftVersion"
 
-base.archivesName = "controlify"
+base.archivesName = "resincontroller"
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
@@ -128,7 +128,7 @@ val commonManifest = manifests.manifest {
     version = project.version.toString()
     displayName = providers.gradleProperty("mod.name")
     description = providers.gradleProperty("mod.description")
-    authors.add("isXander")
+    authors.add("Puirkle")
     iconPath = "icon.png"
     licenses.add("LGPL-3.0-or-later")
     issueTrackerUrl = providers.gradleProperty("mod.issuesUrl")
@@ -404,7 +404,7 @@ publishMods {
 publishing {
     publications {
         register<MavenPublication>("mavenJava") {
-			artifactId = "controlify"
+			artifactId = "resincontroller"
 
             from(components["java"])
             artifact(tasks.universalJar)

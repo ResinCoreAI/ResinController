@@ -296,7 +296,7 @@
   "controlify.action.controlify.debug_reload_chunks": "Recarregar chunks",
   "controlify.action.controlify.debug_reload_resource_packs": "Recarregar pacotes de recursos",
   "controlify.action.controlify.debug_clear_chat": "Limpar chat",
-  "controlify.controller_submission.operational_checkbox": "Seu controle funciona com o Controlify?",
+  "controlify.controller_submission.operational_checkbox": "Seu controle funciona com o Resin Controller?",
   "controlify.controller_submission.submit": "Enviar dados",
   "controlify.controller_submission.skip": "Pular",
   "controlify.controller_submission.name_hint": "Nome do controle",

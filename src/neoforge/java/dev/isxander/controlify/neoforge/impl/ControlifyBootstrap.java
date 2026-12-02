@@ -18,7 +18,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.common.Mod;
 
-@Mod("controlify")
+@Mod("resincontroller")
 public class ControlifyBootstrap {
 	public ControlifyBootstrap(IEventBus modBus) {
 		PlatformMainUtil.IMPL = new NeoforgePlatformMainImpl();

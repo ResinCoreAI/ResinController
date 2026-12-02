@@ -87,7 +87,7 @@ public class FabricPlatformClientImpl implements PlatformClientUtilImpl {
 	public void registerBuiltinResourcePack(Identifier id, Component displayName) {
 		ResourceLoader.registerBuiltinPack(
 				id,
-				FabricLoader.getInstance().getModContainer("controlify").orElseThrow(),
+				FabricLoader.getInstance().getModContainer("resincontroller").orElseThrow(),
 				displayName,
 				PackActivationType.NORMAL
 		);
