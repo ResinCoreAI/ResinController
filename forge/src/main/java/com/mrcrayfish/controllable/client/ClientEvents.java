@@ -11,7 +11,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Author: MrCrayfish
  */
-@Mod.EventBusSubscriber(modid = Constants.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = Constants.LOADER_ID, value = Dist.CLIENT)
 public class ClientEvents
 {
     @SubscribeEvent

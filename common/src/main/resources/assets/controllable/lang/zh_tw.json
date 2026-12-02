@@ -138,7 +138,7 @@
     "controllable.gui.title.other": "Other",
     "controllable.gui.waiting_for_input": "Listening for button input...",
     "controllable.key.close_inventory": "Close Inventory",
-    "controllable.key.open_controllable_settings": "Open Controllable Settings",
+    "controllable.key.open_controllable_settings": "Open Resin Controller Settings",
     "controllable.key.open_inventory": "Open Inventory",
     "controllable.key.toggle_craft_book": "Toggle Craft Book",
     "controllable.settings.tab.bindings.title": "Bindings",
