@@ -4,68 +4,68 @@ license = "${mod_license}"
 issueTrackerURL = "${mod_issues}"
 
 [[mods]]
-modId = "${mod_id}"
+modId = "resincontroller"
 version = "${mod_version}"
 displayName = "${mod_name}"
-updateJSONURL = "https://mrcrayfish.com/modupdatejson?id=${mod_id}"
 displayURL = "${mod_homepage}"
-logoFile = "${mod_id}_banner.png"
+logoFile = "resincontroller_icon.png"
 logoBlur = false
 authors = "${mod_author}"
+credits = "Built on Controllable by MrCrayfish (MIT) and Controlify by isXander (LGPL-3.0)."
 description = "${mod_desc}"
 
 [[accessTransformers]]
 file = "META-INF/accesstransformer.cfg"
 
 [[mixins]]
-config = "${mod_id}.common.mixins.json"
+config = "controllable.common.mixins.json"
 
 [[mixins]]
-config = "${mod_id}.neoforge.mixins.json"
+config = "controllable.neoforge.mixins.json"
 
-[[dependencies."${mod_id}"]]
+[[dependencies."resincontroller"]]
 modId = "neoforge"
 type = "required"
 versionRange = "${neoforge_version_range}"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies."${mod_id}"]]
+[[dependencies."resincontroller"]]
 modId = "minecraft"
 type = "required"
 versionRange = "[${minecraft_version},)"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies."${mod_id}"]]
+[[dependencies."resincontroller"]]
 modId = "framework"
 type = "required"
 versionRange = "[${framework_version},)"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies."${mod_id}"]]
+[[dependencies."resincontroller"]]
 modId = "jei"
 type = "optional"
 versionRange = "[${jei_version},)"
 ordering = "NONE"
 side = "CLIENT"
 
-[[dependencies."${mod_id}"]]
+[[dependencies."resincontroller"]]
 modId = "emi"
 type = "optional"
 versionRange = "[${emi_version},)"
 ordering = "NONE"
 side = "CLIENT"
 
-[[dependencies."${mod_id}"]]
+[[dependencies."resincontroller"]]
 modId = "roughlyenoughitems"
 type = "optional"
 versionRange = "[${rei_version},)"
 ordering = "NONE"
 side = "CLIENT"
 
-[modproperties."${mod_id}"]
-catalogueImageIcon = "${mod_id}_icon.png"
-catalogueBackground = "${mod_id}_background.png"
+[modproperties."resincontroller"]
+catalogueImageIcon = "resincontroller_icon.png"
+catalogueBackground = "resincontroller_background.png"
 configuredBackground = "minecraft:textures/block/stone.png"

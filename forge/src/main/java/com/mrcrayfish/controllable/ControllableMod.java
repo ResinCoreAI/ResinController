@@ -14,7 +14,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 /**
  * Author: MrCrayfish
  */
-@Mod(Constants.MOD_ID)
+@Mod(Constants.LOADER_ID)
 public class ControllableMod
 {
     public ControllableMod()
