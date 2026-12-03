@@ -67,16 +67,16 @@ repositories {
         name 'Gegy'
         url 'https://maven.gegy.dev'
     }
-    maven {
-        name = "CottonMC"
-        url = "https://server.bbkr.space/artifactory/libs-release"
-    }
     maven { url "https://maven.terraformersmc.com/releases/" }
     maven { url 'https://maven.kosmx.dev' }
     maven { url 'https://maven.shedaniel.me/' }
     maven { url 'https://jitpack.io' }
     maven { url "https://api.modrinth.com/maven" }
     maven { url 'https://maven.quiltmc.org/repository/release'}
+}
+
+sourceSets {
+    libguiStubs
 }
 
 configurations {
@@ -109,7 +109,9 @@ dependencies {
     // modImplementation("maven.modrinth:ok-zoomer:${project.ok_zoomer_version}")
     // modImplementation "io.github.ennuil:LibZoomer:${project.libzoomer_version}"
 
-    modImplementation "io.github.cottonmc:LibGui:${project.libgui_version}"
+    // LibGui's maven (server.bbkr.space) is gone: compile LibGuiCompat against stand-ins of the few LibGui types it
+    // uses (src/libguiStubs). LibGui stays optional at runtime, as upstream.
+    compileOnly sourceSets.libguiStubs.output.classesDirs
     modImplementation "org.quiltmc:quilt-json5:1.0.0"
     modCompileOnly "maven.modrinth:sodium:${project.sodium_version}"
     modImplementation("maven.modrinth:emi:${project.emi_version}")
