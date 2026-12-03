@@ -84,10 +84,10 @@ public class Deadzone2DImageRenderer implements ImageRenderer {
             float y = originY + Mth.cos(radians) * radius;
 
             /*? if >1.20.6 {*/
-            buffer.addVertex(position, x, y, z).setColor(colour);
-            /*?} else {*/
-            /*buffer.vertex(position, x, y, z).color(colour).endVertex();
-            *//*?}*/
+            /*buffer.addVertex(position, x, y, z).setColor(colour);
+            *//*?} else {*/
+            buffer.vertex(position, x, y, z).color(colour).endVertex();
+            /*?}*/
         }
 
         RenderSystem.enableBlend();
@@ -98,10 +98,10 @@ public class Deadzone2DImageRenderer implements ImageRenderer {
 
         BufferUploader.drawWithShader(
                 /*? if >1.20.6 {*/
-                buffer.buildOrThrow()
-                /*?} else {*/
-                /*buffer.end()
-                *//*?}*/
+                /*buffer.buildOrThrow()
+                *//*?} else {*/
+                buffer.end()
+                /*?}*/
         );
 
         RenderSystem.disableBlend();
@@ -138,10 +138,10 @@ public class Deadzone2DImageRenderer implements ImageRenderer {
 
         BufferUploader.drawWithShader(
                 /*? if >1.20.6 {*/
-                buffer.buildOrThrow()
-                /*?} else {*/
-                /*buffer.end()
-                 *//*?}*/
+                /*buffer.buildOrThrow()
+                *//*?} else {*/
+                buffer.end()
+                 /*?}*/
         );
 
         RenderSystem.disableBlend();
