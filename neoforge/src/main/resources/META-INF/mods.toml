@@ -67,5 +67,5 @@ side = "CLIENT"
 
 [modproperties."resincontroller"]
 catalogueImageIcon = "resincontroller_icon.png"
-catalogueBackground = "resincontroller_background.png"
+catalogueBackground = "controllable_background.png"
 configuredBackground = "minecraft:textures/block/stone.png"
