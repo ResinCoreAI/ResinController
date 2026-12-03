@@ -8,5 +8,5 @@ import org.slf4j.LoggerFactory;
 public class Log {
     public static final Logger LOGGER = LoggerFactory.getLogger("Controlify");
 
-    public static final Version VERSION = FabricLoader.getInstance().getModContainer("controlify").orElseThrow().getMetadata().getVersion();
+    public static final Version VERSION = FabricLoader.getInstance().getModContainer("resincontroller").orElseThrow().getMetadata().getVersion();
 }

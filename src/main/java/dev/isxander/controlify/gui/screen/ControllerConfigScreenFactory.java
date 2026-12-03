@@ -52,7 +52,7 @@ public class ControllerConfigScreenFactory {
         var basicCategory = createBasicCategory(controller, def, config); // must be last for new options
 
         return YetAnotherConfigLib.createBuilder()
-                .title(Component.literal("Controlify"))
+                .title(Component.literal("Resin Controller"))
                 .category(basicCategory)
                 .category(advancedCategory)
                 .category(bindsCategory)

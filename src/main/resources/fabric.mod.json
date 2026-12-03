@@ -7,8 +7,14 @@
   "authors": [
     "isXander"
   ],
+  "contributors": [
+    "Puirkle"
+  ],
+  "provides": [
+    "controlify"
+  ],
   "contact": {
-    "homepage": "https://isxander.dev",
+    "homepage": "https://github.com/${github}",
     "issues": "https://github.com/${github}/issues",
     "sources": "https://github.com/${github}"
   },
