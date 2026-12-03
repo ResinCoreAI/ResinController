@@ -21,7 +21,7 @@ apply plugin: 'org.spongepowered.mixin'
 //Only edit below this line, the above code adds and enables the necessary things for Forge to be setup.
 
 
-version = "0.11.2-1.12.2"
+version = "1.0.0-1.12.2"
 group = "com.mrcrayfish" // http://maven.apache.org/guides/mini/guide-naming-conventions.html
 archivesBaseName = "controllable"
 
@@ -102,12 +102,12 @@ dependencies {
 jar {
     manifest {
         attributes([
-            "Specification-Title": "Controllable",
-            "Specification-Vendor": "MrCrayfish",
+            "Specification-Title": "Resin Controller",
+            "Specification-Vendor": "MrCrayfish, Puirkle",
             "Specification-Version": "1",
             "Implementation-Title": project.name,
             "Implementation-Version": "${version}",
-            "Implementation-Vendor" :"MrCrayfish",
+            "Implementation-Vendor" :"MrCrayfish, Puirkle",
             "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
             "Signing-Fingerprint": project.hasProperty('fingerprint') ? project.property('fingerprint') : 'unsigned',
             "MixinConfigs" : "controllable.mixins.json",

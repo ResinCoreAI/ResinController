@@ -18,7 +18,7 @@ import java.util.Map;
 @IFMLLoadingPlugin.TransformerExclusions({"com.mrcrayfish.controllable.asm"})
 @IFMLLoadingPlugin.SortingIndex(1001)
 @IFMLLoadingPlugin.MCVersion("1.12.2")
-@IFMLLoadingPlugin.Name("Controllable")
+@IFMLLoadingPlugin.Name("Resin Controller")
 public class ControllablePlugin implements IFMLLoadingPlugin
 {
     public static File location = null;

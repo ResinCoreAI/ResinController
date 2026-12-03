@@ -23,6 +23,7 @@ import org.apache.logging.log4j.Logger;
 
 import javax.annotation.Nullable;
 import java.io.File;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Optional;
@@ -47,14 +48,14 @@ public class Controllable extends DummyModContainer implements IControllerListen
     {
         super(new ModMetadata());
         ModMetadata meta = this.getMetadata();
-        meta.modId = Reference.MOD_ID;
-        meta.name = Reference.MOD_NAME;
+        meta.modId = Reference.LOADER_ID;
+        meta.name = "Resin Controller";
         meta.version = Reference.MOD_VERSION;
-        meta.logoFile = "controllable.png";
-        meta.authorList = Collections.singletonList("MrCrayfish");
-        meta.updateJSON = "https://raw.githubusercontent.com/MrCrayfish/Controllable/master/update.json";
-        meta.url = "https://mrcrayfish.com/mod?id=controllable";
-        meta.description = "Adds in the ability to use a controller to play Minecraft";
+        meta.logoFile = "resincontroller_icon.png";
+        meta.authorList = Arrays.asList("MrCrayfish", "Puirkle");
+        meta.credits = "Built on Controllable by MrCrayfish (GPL-3.0).";
+        meta.url = "https://github.com/ResinCoreAI/ResinController";
+        meta.description = "Play Minecraft with a controller. ResinCraft's controller mod, based on Controllable by MrCrayfish.";
     }
 
     @Override
