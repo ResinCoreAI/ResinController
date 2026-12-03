@@ -88,7 +88,7 @@ public class Controlify implements ControlifyApi {
                                 "controlify.toast.setup_in_config.description",
                                 Component.translatable("options.title"),
                                 Component.translatable("controls.keybinds.title"),
-                                Component.literal("Controlify")
+                                Component.literal("Resin Controller")
                         ),
                         false
                 );
@@ -193,7 +193,7 @@ public class Controlify implements ControlifyApi {
 
         ResourceManagerHelper.registerBuiltinResourcePack(
                 Controlify.id("extra_mappings"),
-                FabricLoader.getInstance().getModContainer("controlify").orElseThrow(),
+                FabricLoader.getInstance().getModContainer("resincontroller").orElseThrow(),
                 Component.translatable("controlify.resource_pack.extra_mappings"),
                 ResourcePackActivationType.DEFAULT_ENABLED
         );

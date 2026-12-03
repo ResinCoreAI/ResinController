@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Controlify"
+rootProject.name = "resincontroller"
 

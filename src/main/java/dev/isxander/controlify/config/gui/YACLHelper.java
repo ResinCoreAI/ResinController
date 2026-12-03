@@ -73,7 +73,7 @@ public class YACLHelper {
         var controlify = Controlify.instance();
 
         var yacl = YetAnotherConfigLib.createBuilder()
-                .title(Component.literal("Controlify"))
+                .title(Component.literal("Resin Controller"))
                 .save(() -> controlify.config().save());
 
         Option<Boolean> globalVibrationOption;

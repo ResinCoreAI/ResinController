@@ -7,8 +7,14 @@
   "authors": [
     "isXander"
   ],
+  "contributors": [
+    "Puirkle"
+  ],
+  "provides": [
+    "controlify"
+  ],
   "contact": {
-    "homepage": "https://isxander.dev",
+    "homepage": "https://github.com/${github}",
     "issues": "https://github.com/${github}/issues",
     "sources": "https://github.com/${github}"
   },
@@ -34,7 +40,8 @@
     "fabricloader": ">=0.14.0",
     "minecraft": "~1.19.4",
     "java": ">=17",
-    "yet-another-config-lib": "^2.4.0"
+    "yet-another-config-lib": "^2.4.0",
+    "fabric-api": "*"
   },
   "breaks": {
     "midnightcontrols": "*"
