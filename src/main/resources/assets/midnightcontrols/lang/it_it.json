@@ -1,5 +1,5 @@
 {
-	"midnightcontrols.midnightconfig.title": "Configurazione Avanzata MidnightControls",
+	"midnightcontrols.midnightconfig.title": "Configurazione Avanzata Resin Controller",
 	"midnightcontrols.midnightconfig.enum.VirtualMouseSkin.DEFAULT_LIGHT": "Default Chiaro",
 	"midnightcontrols.midnightconfig.enum.VirtualMouseSkin.DEFAULT_DARK": "Default Scuro",
 	"midnightcontrols.midnightconfig.enum.VirtualMouseSkin.SECOND_LIGHT": "Chiaro Secondario",
@@ -157,7 +157,7 @@
 	"midnightcontrols.menu.separate_controller_profile": "Profilo Controller Separato",
 	"midnightcontrols.menu.separator.controller": "Controller",
 	"midnightcontrols.menu.separator.general": "Generale",
-	"midnightcontrols.menu.title": "MidnightControls - Impostazioni",
+	"midnightcontrols.menu.title": "Resin Controller - Impostazioni",
 	"midnightcontrols.menu.title.controller": "Opzioni Controller",
 	"midnightcontrols.menu.title.controller_controls": "Tasti Controller",
 	"midnightcontrols.menu.title.gameplay": "Opzioni del Gameplay",

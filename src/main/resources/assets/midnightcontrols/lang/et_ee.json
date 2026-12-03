@@ -1,5 +1,5 @@
 {
-    "midnightcontrols.midnightconfig.title": "MidnightControls täpsem seadistus",
+    "midnightcontrols.midnightconfig.title": "Resin Controller täpsem seadistus",
     "key.midnightcontrols.look_down": "Vaata alla",
     "key.midnightcontrols.look_left": "Vaata vasakule",
     "key.midnightcontrols.look_right": "Vaata paremale",
@@ -110,7 +110,7 @@
     "midnightcontrols.menu.y_axis_rotation_speed": "Y-telje pöördekiirus",
     "midnightcontrols.menu.separator.controller": "Mängupult",
     "midnightcontrols.menu.separator.general": "Üldine",
-    "midnightcontrols.menu.title": "MidnightControls - seaded",
+    "midnightcontrols.menu.title": "Resin Controller - seaded",
     "midnightcontrols.menu.title.controller": "Mängupuldi valikud",
     "midnightcontrols.menu.title.controller_controls": "Mängupuldi juhtnupud",
     "midnightcontrols.menu.title.gameplay": "Mängukogemuse valikud",

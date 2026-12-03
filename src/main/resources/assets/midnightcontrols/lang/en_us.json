@@ -1,5 +1,5 @@
 {
-  "midnightcontrols.midnightconfig.title": "MidnightControls Advanced Config",
+  "midnightcontrols.midnightconfig.title": "Resin Controller Advanced Config",
   "midnightcontrols.midnightconfig.enum.VirtualMouseSkin.DEFAULT_LIGHT": "Default Light",
   "midnightcontrols.midnightconfig.enum.VirtualMouseSkin.DEFAULT_DARK": "Default Dark",
   "midnightcontrols.midnightconfig.enum.VirtualMouseSkin.SECOND_LIGHT": "Second Light",
@@ -159,7 +159,7 @@
   "midnightcontrols.menu.separate_controller_profile": "Separate Controller Profile",
   "midnightcontrols.menu.separator.controller": "Controller",
   "midnightcontrols.menu.separator.general": "General",
-  "midnightcontrols.menu.title": "MidnightControls - Settings",
+  "midnightcontrols.menu.title": "Resin Controller - Settings",
   "midnightcontrols.menu.title.controller": "Controller Options",
   "midnightcontrols.menu.title.controller_controls": "Controller Bindings",
   "midnightcontrols.menu.title.gameplay": "Gameplay Options",

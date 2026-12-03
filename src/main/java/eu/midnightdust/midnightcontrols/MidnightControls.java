@@ -112,7 +112,7 @@ public class MidnightControls implements ModInitializer {
     public PacketByteBuf makeHello(@NotNull ControlsMode controlsMode) {
         var version = "";
         Optional<ModContainer> container;
-        if ((container = FabricLoader.getInstance().getModContainer(MidnightControlsConstants.NAMESPACE)).isPresent()) {
+        if ((container = FabricLoader.getInstance().getModContainer("resincontroller")).isPresent()) {
             version = container.get().getMetadata().getVersion().getFriendlyString();
         }
         return new PacketByteBuf(Unpooled.buffer()).writeString(version, 32).writeString(controlsMode.getName(), 32);
