@@ -86,7 +86,12 @@ dependencies {
         modRuntimeOnly(fabricApi.module(it, libs.versions.fabric.api.get()))
     }
 
-    modApi(libs.yet.another.config.lib)
+    modApi(libs.yet.another.config.lib) {
+        // YACL's POM asks for TwelveMonkeys ImageIO 3.10.0-SNAPSHOT, which no repository serves any more.
+        // YACL bundles it in its own jar, and Controlify doesn't compile against it.
+        exclude(group = "com.twelvemonkeys.imageio")
+        exclude(group = "com.twelvemonkeys.common")
+    }
     modImplementation(libs.mod.menu)
 
     api(libs.mixin.extras)
