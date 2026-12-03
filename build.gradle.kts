@@ -30,7 +30,7 @@ val versionWithoutMC = property("modVersion")!!.toString()
 version = "$versionWithoutMC+${stonecutter.current.project}"
 val isAlpha = "alpha" in version.toString()
 val isBeta = "beta" in version.toString()
-base.archivesName.set(property("modName").toString())
+base.archivesName.set(property("modId").toString())
 
 // mixin stuff
 val mixins = mapOf(
@@ -314,7 +314,7 @@ tasks.withType<JavaCompile> {
 }
 
 publishMods {
-    displayName.set("Controlify $versionWithoutMC for ${loader.capitalized()} $mcVersion")
+    displayName.set("Resin Controller $versionWithoutMC for ${loader.capitalized()} $mcVersion")
 
     file.set(tasks.remapJar.get().archiveFile)
     additionalFiles.setFrom(offlineRemapJar.get().archiveFile)
@@ -388,7 +388,7 @@ publishing {
     publications {
         create<MavenPublication>("mod") {
             groupId = "dev.isxander"
-            artifactId = "controlify"
+            artifactId = "resincontroller"
 
             from(components["java"])
         }

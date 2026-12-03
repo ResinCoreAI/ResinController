@@ -8,6 +8,7 @@ modId = "${id}"
 version = "${version}"
 displayName = "${name}"
 authors = "isXander"
+credits = "Resin Controller by Puirkle, built on Controlify by isXander (LGPL-3.0)."
 description = '''
 ${description}
 '''

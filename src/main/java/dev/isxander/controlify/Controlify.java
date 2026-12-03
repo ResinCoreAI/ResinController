@@ -203,7 +203,7 @@ public class Controlify implements ControlifyApi {
                                 "controlify.toast.setup_in_config.description",
                                 Component.translatable("options.title"),
                                 Component.translatable("controls.title"),
-                                Component.literal("Controlify")
+                                Component.literal("Resin Controller")
                         ),
                         false
                 );

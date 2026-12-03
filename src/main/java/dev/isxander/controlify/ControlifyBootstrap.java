@@ -30,7 +30,7 @@ import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 
-@Mod("controlify")
+@Mod("resincontroller")
 public class ControlifyBootstrap {
     public ControlifyBootstrap(IEventBus modBus) {
         ControlifyServer.getInstance().onInitialize();

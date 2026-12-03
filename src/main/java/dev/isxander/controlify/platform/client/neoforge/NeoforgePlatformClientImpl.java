@@ -92,7 +92,8 @@ public class NeoforgePlatformClientImpl implements PlatformClientUtilImpl {
 
     @Override
     public void registerBuiltinResourcePack(ResourceLocation id, Component displayName) {
-        ResourceLocation packLocation = id.withPrefix("resourcepacks/");
+        // the namespace names the mod whose jar holds the pack, which is resincontroller (not the asset namespace)
+        ResourceLocation packLocation = dev.isxander.controlify.utils.CUtil.rl("resincontroller", id.withPrefix("resourcepacks/").getPath());
 
         getModEventBus().<AddPackFindersEvent>addListener(e -> {
             //? if >=1.20.6 {

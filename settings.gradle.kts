@@ -38,5 +38,5 @@ extensions.configure<StonecutterSettings> {
     create(rootProject)
 }
 
-rootProject.name = "Controlify"
+rootProject.name = "resincontroller"
 

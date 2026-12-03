@@ -94,7 +94,7 @@ public class FabricPlatformMainImpl implements PlatformMainUtilImpl {
 
     @Override
     public String getControlifyVersion() {
-        return FabricLoader.getInstance().getModContainer("controlify").orElseThrow()
+        return FabricLoader.getInstance().getModContainer("resincontroller").orElseThrow()
                 .getMetadata().getVersion().getFriendlyString();
     }
 }
