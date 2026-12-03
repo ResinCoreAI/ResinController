@@ -173,7 +173,7 @@ public class SubmitUnknownControllerScreen extends Screen implements DontInterup
         object.addProperty("productID", hid.productID());
         object.addProperty("GUID", GLFW.glfwGetJoystickGUID(controller.joystickId()));
         object.addProperty("reportedName", nameField.getValue());
-        object.addProperty("controlifyVersion", FabricLoader.getInstance().getModContainer("controlify").orElseThrow().getMetadata().getVersion().getFriendlyString());
+        object.addProperty("controlifyVersion", FabricLoader.getInstance().getModContainer("resincontroller").orElseThrow().getMetadata().getVersion().getFriendlyString());
         object.addProperty("operational", operationalCheckbox.selected());
 
         Gson gson = new Gson();
