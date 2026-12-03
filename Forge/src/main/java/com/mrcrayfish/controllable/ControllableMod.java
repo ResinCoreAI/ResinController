@@ -13,7 +13,7 @@ import net.minecraftforge.network.NetworkConstants;
 /**
  * Author: MrCrayfish
  */
-@Mod(Constants.MOD_ID)
+@Mod(Constants.LOADER_ID)
 public class ControllableMod
 {
     public ControllableMod()
