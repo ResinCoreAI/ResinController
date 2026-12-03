@@ -1,5 +1,5 @@
 {
-  "midnightcontrols.midnightconfig.title": "MidnightControls Erweiterte Konfiguration",
+  "midnightcontrols.midnightconfig.title": "Resin Controller Erweiterte Konfiguration",
   "key.midnightcontrols.look_down": "Nach unten schauen",
   "key.midnightcontrols.look_left": "Nach links schauen",
   "key.midnightcontrols.look_right": "Nach rechts schauen",
@@ -118,7 +118,7 @@
   "midnightcontrols.menu.y_axis_rotation_speed": "Rotationsgeschwindigkeit (Y-Achse)",
   "midnightcontrols.menu.separator.controller": "Controller",
   "midnightcontrols.menu.separator.general": "Generell",
-  "midnightcontrols.menu.title": "MidnightControls - Einstellungen",
+  "midnightcontrols.menu.title": "Resin Controller - Einstellungen",
   "midnightcontrols.menu.title.controller": "Controlleroptionen",
   "midnightcontrols.menu.title.controller_controls": "Controller Steuerung",
   "midnightcontrols.menu.title.gameplay": "Gameplay Optionen",

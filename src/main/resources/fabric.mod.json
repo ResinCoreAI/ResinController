@@ -1,9 +1,12 @@
 {
   "schemaVersion": 1,
-  "id": "midnightcontrols",
-  "name": "MidnightControls",
+  "id": "resincontroller",
+  "provides": [
+    "midnightcontrols"
+  ],
+  "name": "Resin Controller",
   "version": "${version}",
-  "description": "Adds controller support and enhanced controls overall.",
+  "description": "Play Minecraft with a controller. ResinCraft's controller mod, built on MidnightControls by TeamMidnightDust (Motschen) and LambdaControls by LambdAurora.",
   "authors": [
     "LambdAurora",
     "Motschen"
@@ -19,12 +22,13 @@
     "Hambaka",
     "joaoh1",
     "EnnuiL",
-    "egeesin"
+    "egeesin",
+    "Puirkle"
   ],
   "contact": {
-    "homepage": "https://modrinth.com/mod/midnightcontrols",
-    "sources": "https://github.com/TeamMidnightDust/MidnightControls",
-    "issues": "https://github.com/TeamMidnightDust/MidnightControls/issues"
+    "homepage": "https://github.com/ResinCoreAI/ResinController",
+    "sources": "https://github.com/ResinCoreAI/ResinController",
+    "issues": "https://github.com/ResinCoreAI/ResinController/issues"
   },
   "license": "MIT",
   "icon": "assets/midnightcontrols/icon.png",

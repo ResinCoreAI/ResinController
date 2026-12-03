@@ -1,5 +1,5 @@
 {
-  "midnightcontrols.midnightconfig.title": "MidnightControls 고급 설정",
+  "midnightcontrols.midnightconfig.title": "Resin Controller 고급 설정",
   "key.midnightcontrols.look_down": "아래쪽 보기",
   "key.midnightcontrols.look_left": "왼쪽 보기",
   "key.midnightcontrols.look_right": "오른쪽 보기",
@@ -114,7 +114,7 @@
   "midnightcontrols.menu.rotation_speed": "회전 속도",
   "midnightcontrols.menu.separator.controller": "컨트롤러",
   "midnightcontrols.menu.separator.general": "일반",
-  "midnightcontrols.menu.title": "MidnightControls - 설정",
+  "midnightcontrols.menu.title": "Resin Controller - 설정",
   "midnightcontrols.menu.title.controller": "컨트롤러 옵션",
   "midnightcontrols.menu.title.controller_controls": "컨트롤러 제어",
   "midnightcontrols.menu.title.gameplay": "게임플레이 옵션",
