@@ -44,10 +44,7 @@ repositories {
     mavenLocal()
     mavenCentral()
     maven { url = 'https://aperlambda.github.io/maven' }
-    maven {
-        name = 'CottonMC'
-        url = 'http://server.bbkr.space:8081/artifactory/libs-snapshot'
-    }
+    // CottonMC's old snapshot server (server.bbkr.space:8081) is gone.
     maven {
         name = 'Terraformers'
         url = 'https://maven.terraformersmc.com/releases'
@@ -141,6 +138,9 @@ task shadowRemapJar(type: RemapJarTask) {
     archiveName = "${archivesBaseName}-${version}.jar"
     addNestedDependencies = true
 }
+// The plain remapJar has no night-config; build the shaded jar too (same file name, written last), as 1.17 does.
+remapJar.dependsOn(shadowJar)
+build.dependsOn(shadowRemapJar)
 
 // configure the maven publication
 publishing {
