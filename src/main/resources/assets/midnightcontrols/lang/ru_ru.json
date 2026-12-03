@@ -1,5 +1,5 @@
 {
-  "midnightcontrols.midnightconfig.title": "Расширенная Конфигурация MidnightControls",
+  "midnightcontrols.midnightconfig.title": "Расширенная Конфигурация Resin Controller",
   "key.midnightcontrols.look_down": "Смотреть Вниз",
   "key.midnightcontrols.look_left": "Смотреть Налево",
   "key.midnightcontrols.look_right": "Смотреть Направо",
@@ -131,7 +131,7 @@
   "midnightcontrols.menu.y_axis_rotation_speed": "Скорость Вращения По Оси Y",
   "midnightcontrols.menu.separator.controller": "Контроллер",
   "midnightcontrols.menu.separator.general": "Общие",
-  "midnightcontrols.menu.title": "MidnightControls - Настройки",
+  "midnightcontrols.menu.title": "Resin Controller - Настройки",
   "midnightcontrols.menu.title.controller": "Настройки Контроллера",
   "midnightcontrols.menu.title.controller_controls": "Управление Контроллером",
   "midnightcontrols.menu.title.gameplay": "Во Время Игры Настройки",
