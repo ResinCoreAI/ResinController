@@ -1,3 +1,24 @@
+// Loom's source remapper (Mercury -> JDT) takes open version ranges of Eclipse Platform jars, which now resolve to
+// builds for Java 17. Gradle here runs on Java 8, so pin the last set that still runs on it.
+buildscript {
+    def eclipse = [
+            'org.eclipse.core.commands': '3.9.800', 'org.eclipse.core.contenttype': '3.7.900',
+            'org.eclipse.core.expressions': '3.7.100', 'org.eclipse.core.filesystem': '1.7.700',
+            'org.eclipse.core.jobs': '3.10.1100', 'org.eclipse.core.resources': '3.14.0',
+            'org.eclipse.core.runtime': '3.20.100', 'org.eclipse.equinox.app': '1.5.100',
+            'org.eclipse.equinox.common': '3.14.100', 'org.eclipse.equinox.preferences': '3.8.200',
+            'org.eclipse.equinox.registry': '3.10.100', 'org.eclipse.osgi': '3.16.200',
+            'org.eclipse.text': '3.11.0'
+    ]
+    configurations.classpath {
+        resolutionStrategy.eachDependency { details ->
+            if (details.requested.group == 'org.eclipse.platform' && eclipse.containsKey(details.requested.name)) {
+                details.useVersion(eclipse[details.requested.name])
+            }
+        }
+    }
+}
+
 plugins {
     id 'fabric-loom' version '0.4-SNAPSHOT'
     id 'java-library'
@@ -10,10 +31,10 @@ minecraft {
 }
 
 repositories {
-    maven {
-        name = 'CottonMC'
-        url = 'http://server.bbkr.space:8081/artifactory/libs-snapshot'
-    }
+    // CottonMC's old snapshot server (server.bbkr.space:8081) is gone; Mod Menu moved to TerraformersMC's maven.
+    maven { url = 'https://maven.terraformersmc.com/releases' }
+    // REI 3.4.5's Cloth dependencies now live only on shedaniel's maven.
+    maven { url = 'https://maven.shedaniel.me/' }
     repositories {
         maven { url = "https://jitpack.io" }
     }
