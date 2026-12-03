@@ -80,7 +80,8 @@ public class NeoforgePlatformClientImpl implements PlatformClientUtilImpl {
 
     @Override
     public void registerBuiltinResourcePack(Identifier id, Component displayName) {
-        Identifier packLocation = id.withPrefix("resourcepacks/");
+        // NeoForge finds the pack in the jar of the mod named by the namespace: resincontroller, not the asset namespace.
+        Identifier packLocation = Identifier.fromNamespaceAndPath("resincontroller", "resourcepacks/" + id.getPath());
 
         getModEventBus().<AddPackFindersEvent>addListener(e -> {
             e.addPackFinders(
