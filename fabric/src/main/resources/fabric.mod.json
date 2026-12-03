@@ -1,16 +1,22 @@
 {
   "schemaVersion": 1,
-  "id": "lambdacontrols",
-  "name": "LambdaControls",
+  "id": "resincontroller",
+  "provides": [
+    "lambdacontrols"
+  ],
+  "name": "Resin Controller",
   "version": "${version}",
-  "description": "Adds better controls: controller and touchscreen support.",
+  "description": "Play Minecraft with a controller. ResinCraft's controller mod, built on LambdaControls by LambdAurora.",
   "authors": [
     "LambdAurora"
   ],
+  "contributors": [
+    "Puirkle"
+  ],
   "contact": {
-    "homepage": "https://www.curseforge.com/minecraft/mc-mods/lambdacontrols",
-    "sources": "https://github.com/LambdAurora/LambdaControls.git",
-    "issues": "https://github.com/LambdAurora/LambdaControls/issues"
+    "homepage": "https://github.com/ResinCoreAI/ResinController",
+    "sources": "https://github.com/ResinCoreAI/ResinController",
+    "issues": "https://github.com/ResinCoreAI/ResinController/issues"
   },
   "license": "MIT",
   "icon": "assets/lambdacontrols/icon.png",

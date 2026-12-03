@@ -111,7 +111,7 @@ public class LambdaControls implements ModInitializer
     {
         String version = "";
         Optional<ModContainer> container;
-        if ((container = FabricLoader.getInstance().getModContainer(LambdaControlsConstants.NAMESPACE)).isPresent()) {
+        if ((container = FabricLoader.getInstance().getModContainer("resincontroller")).isPresent()) {
             version = container.get().getMetadata().getVersion().getFriendlyString();
         }
         return new PacketByteBuf(Unpooled.buffer()).writeString(version, 16).writeString(controlsMode.getName(), 32);

@@ -26,7 +26,7 @@ public class LambdaControlsModMenu implements ModMenuApi
     @Override
     public String getModId()
     {
-        return LambdaControlsConstants.NAMESPACE;
+        return "resincontroller";
     }
 
     @Override
