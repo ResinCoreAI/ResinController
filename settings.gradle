@@ -19,6 +19,10 @@ pluginManagement {
             if (it.requested.id.toString() == 'org.spongepowered.mixin') {
                 it.useModule('org.spongepowered:mixingradle:0.7.+')
             }
+            // VanillaGradle's newest 0.2.1 snapshots need Gradle 8; use the one this branch was last built with (June 2023).
+            if (it.requested.id.toString() == 'org.spongepowered.gradle.vanilla') {
+                it.useModule('org.spongepowered:vanillagradle:0.2.1-20230603.203956-54')
+            }
         }
     }
 }

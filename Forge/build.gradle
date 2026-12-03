@@ -142,8 +142,10 @@ publishing {
         }
     }
     repositories {
-        maven {
-            url "file://" + System.getenv("LOCAL_MAVEN")
+        if (System.getenv("LOCAL_MAVEN")) {
+            maven {
+                url "file://" + System.getenv("LOCAL_MAVEN")
+            }
         }
         maven {
             name = "GitHubPackages"

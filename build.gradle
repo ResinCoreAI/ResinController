@@ -1,6 +1,10 @@
-def githubFile = new File(System.getenv("GITHUB_CREDENTIALS"))
 def githubProperties = new Properties()
-githubProperties.load(new FileInputStream(githubFile))
+if (System.getenv("GITHUB_CREDENTIALS")) {
+    githubProperties.load(new FileInputStream(new File(System.getenv("GITHUB_CREDENTIALS"))))
+} else {
+    githubProperties.setProperty("GITHUB_USERNAME", (project.findProperty("gpr.user") ?: System.getenv("GPR_USER") ?: "").toString())
+    githubProperties.setProperty("GITHUB_TOKEN", (project.findProperty("gpr.key") ?: System.getenv("GPR_KEY") ?: "").toString())
+}
 project.ext {
     githubCredentials = githubProperties
 }
@@ -63,8 +67,10 @@ subprojects {
                 password = githubCredentials['GITHUB_TOKEN']
             }
         }
-        maven {
-            url "file://" + System.getenv("LOCAL_MAVEN")
+        if (System.getenv("LOCAL_MAVEN")) {
+            maven {
+                url "file://" + System.getenv("LOCAL_MAVEN")
+            }
         }
     }
 
