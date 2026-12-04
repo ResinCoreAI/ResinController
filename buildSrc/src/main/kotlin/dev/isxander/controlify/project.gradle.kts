@@ -33,6 +33,7 @@ modstitch.apply {
         prop("meta.mcDep") { replacementProperties.put("mc", it) }
         prop("meta.loaderDep") { replacementProperties.put("loaderVersion", it) }
         prop("deps.fabricApi") { replacementProperties.put("fapi", it) }
+        prop("meta.fapiDep") { replacementProperties.put("fapi_dep", it) }
     }
 
     loom {

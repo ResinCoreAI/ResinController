@@ -1,6 +1,5 @@
 package dev.isxander.controlify.utils.render;
 
-import dev.isxander.yacl3.gui.utils.GuiUtils;
 import net.minecraft.client.gui.GuiGraphics;
 
 import net.minecraft.resources.Identifier;
@@ -56,11 +55,22 @@ public record BaseRenderState(
         );
         //?} else {
         /*return new BaseRenderState(
-                texture != null ? GuiUtils.guiTextured(false).apply(texture) : RenderType.gui(),
+                texture != null ? texturedGui(texture) : RenderType.gui(),
                 graphics.pose().last().pose()
         );
         *///?}
     }
+
+    //? if >=1.21.2 && <1.21.6 {
+    /*private static RenderType texturedGui(Identifier texture) {
+        return RenderType.guiTextured(texture);
+    }
+    *///?} elif <1.21.2 {
+    /*private static RenderType texturedGui(Identifier texture) {
+        // nothing draws a textured state on 1.21.1 (the only caller passes no texture)
+        throw new UnsupportedOperationException("Textured GUI render states need Minecraft 1.21.2 or later");
+    }
+    *///?}
 
     //? if >=1.21.6 {
     private static TextureSetup textureSetup(@Nullable Identifier textureId) {

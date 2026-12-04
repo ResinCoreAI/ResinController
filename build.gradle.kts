@@ -29,7 +29,6 @@ modstitch {
         if (isPropDefined("deps.iris")) configs.register("controlify-compat.iris")
         if (isPropDefined("deps.sodium")) configs.register("controlify-compat.sodium")
         if (isPropDefined("deps.reesesSodiumOptions")) configs.register("controlify-compat.reeses-sodium-options")
-        configs.register("controlify-compat.yacl")
         if (isPropDefined("deps.simpleVoiceChat")) configs.register("controlify-compat.simple-voice-chat")
         configs.register("controlify-compat.rrls")
         if (modstitch.isLoom) configs.register("controlify-platform.fabric")
@@ -82,10 +81,6 @@ dependencies {
         modDependency("modMenu", { "com.terraformersmc:modmenu:$it" })
     }
 
-    modstitchModApi("dev.isxander:yet-another-config-lib:${property("deps.yacl")}") {
-        exclude(group = "thedarkcolour")
-    }.productionMod().jij()
-
     // bindings for SDL3
     modstitchApi("dev.isxander:libsdl4j:${property("deps.sdl3Target")}-${property("deps.sdl34jBuild")}")
         .jij()
@@ -98,8 +93,9 @@ dependencies {
     modstitchApi("org.hid4java:hid4java:${property("deps.hid4java")}")
         .jij()
 
-    // Already included by YetAnotherConfigLib, but we need it too, so let's define explicit dep
-    api("org.quiltmc.parsers:json:${property("deps.quiltparsers")}")
+    // JSON reader for the controller databases (used to come in through YetAnotherConfigLib)
+    modstitchApi("org.quiltmc.parsers:json:${property("deps.quiltparsers")}")
+        .jij()
 
     if (stonecutter.current.parsed < "1.21.11") {
         compileOnly("org.jspecify:jspecify:1.0.0")
@@ -126,6 +122,22 @@ dependencies {
     modDependency("simpleVoiceChat", { "maven.modrinth:simple-voice-chat:$it" })
     // fancy menu compat
     modDependency("fancyMenu", { "maven.modrinth:fancymenu:$it" }, supportsRuntime = false)
+}
+
+// modstitch always writes the access widener with the "classTweaker v1" header, which only Fabric Loader 0.17+
+// can read; older loaders refuse the mod. The file holds only plain access entries, so the classic
+// "accessWidener v2" header means the same thing and works on every loader.
+if (modstitch.isLoom) {
+    tasks.processResources {
+        filesMatching("*.ct") {
+            filter { line ->
+                require(!line.trim().startsWith("inject-interface")) {
+                    "The class tweaker uses classTweaker-only entries; it can't be written as an access widener"
+                }
+                line.replaceFirst(Regex("^classTweaker\\s+v1\\s+"), "accessWidener\tv2\t")
+            }
+        }
+    }
 }
 
 j52j {
@@ -252,8 +264,6 @@ publishMods {
 
         announcementTitle = "Download $mcVersion for ${loader.replaceFirstChar { it.uppercase() }} from Modrinth"
 
-        requires { slug.set("yacl") }
-
         if (modstitch.isLoom) {
             requires { slug.set("fabric-api") }
             optional { slug.set("modmenu") }
@@ -270,8 +280,6 @@ publishMods {
         minecraftVersions.addAll(versionList("pub.curseMC"))
 
         announcementTitle = "Download $mcVersion for ${loader.replaceFirstChar { it.uppercase() }} from CurseForge"
-
-        requires { slug.set("yacl") }
 
         if (modstitch.isLoom) {
             requires { slug.set("fabric-api") }

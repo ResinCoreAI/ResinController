@@ -21,13 +21,6 @@ versionRange = "${mc}"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies."${mod_id}"]]
-modId = "yet_another_config_lib_v3"
-type = "required"
-versionRange = "[3.8,4)"
-ordering = "NONE"
-side = "BOTH"
-
 [modproperties."${mod_id}".rrls]
 force_load = [
     "controlify:default_config",

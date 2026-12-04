@@ -26,8 +26,11 @@ public abstract class AbstractRecipeBookScreenMixin<T extends AbstractContainerM
     //? if >=1.21.2 {
     @Shadow @Final private RecipeBookComponent<?> recipeBookComponent;
     //?} else {
-    /*@Shadow(aliases = {"getRecipeBookComponent","m_5564_","method_2659"})
-    public abstract RecipeBookComponent getRecipeBookComponent();
+    /*// no @Shadow here: the aliased shadow fails on the Mixin bundled with Fabric Loader 0.16 and older.
+    // Every target implements RecipeUpdateListener, so call it through that interface.
+    private RecipeBookComponent controlify$recipeBook() {
+        return ((net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener) (Object) this).getRecipeBookComponent();
+    }
     *///?}
 
     @Override
@@ -38,7 +41,7 @@ public abstract class AbstractRecipeBookScreenMixin<T extends AbstractContainerM
                 //? if >=1.21.2 {
                 recipeBookComponent,
                 //?} else {
-                /*getRecipeBookComponent(),
+                /*controlify$recipeBook(),
                 *///?}
                 consumer
         );

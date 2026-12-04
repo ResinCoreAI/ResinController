@@ -49,7 +49,7 @@ import dev.isxander.controlify.sound.ControlifyClientSounds;
 import dev.isxander.controlify.utils.*;
 import dev.isxander.controlify.virtualmouse.VirtualMouseHandler;
 import dev.isxander.controlify.wireless.LowBatteryNotifier;
-import dev.isxander.yacl3.gui.YACLScreen;
+import dev.isxander.controlify.gui.options.ConfigScreen;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -494,7 +494,7 @@ public class Controlify implements ControlifyApi {
         Optional<RumbleManager> rumbleManager = controller.rumble().map(RumbleComponent::rumbleManager);
 
         boolean isPaused = minecraft.isPaused() || minecraft.screen instanceof PauseScreen;
-        boolean isConfigScreen = minecraft.screen instanceof YACLScreen;
+        boolean isConfigScreen = minecraft.screen instanceof ConfigScreen;
 
         rumbleManager.ifPresent(rumble -> rumble.setSilent(outOfFocus || (isPaused && !isConfigScreen) || currentInputMode() == InputMode.KEYBOARD_MOUSE));
         if (outOfFocus) {

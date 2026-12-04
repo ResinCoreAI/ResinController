@@ -20,15 +20,14 @@ import dev.isxander.controlify.controller.input.InputComponent;
 import dev.isxander.controlify.controller.input.Inputs;
 import dev.isxander.controlify.controller.rumble.RumbleComponent;
 import dev.isxander.controlify.gui.controllers.BindController;
-import dev.isxander.controlify.gui.controllers.Deadzone2DImageRenderer;
 import dev.isxander.controlify.ingame.InputCurves;
 import dev.isxander.controlify.rumble.BasicRumbleEffect;
 import dev.isxander.controlify.rumble.RumbleSource;
 import dev.isxander.controlify.rumble.RumbleState;
 import dev.isxander.controlify.server.ServerPolicies;
 import dev.isxander.controlify.utils.CUtil;
-import dev.isxander.yacl3.api.*;
-import dev.isxander.yacl3.api.controller.*;
+import dev.isxander.controlify.gui.options.*;
+import dev.isxander.controlify.gui.options.controller.*;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Util;
@@ -40,8 +39,6 @@ import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 public class ControllerConfigScreenFactory {
@@ -75,15 +72,15 @@ public class ControllerConfigScreenFactory {
         var bindsCategory = makeBindsCategory(settings, defaults, controller);
         var basicCategory = createBasicCategory(settings, defaults, controller); // must be last for new options
 
-        var yacl = YetAnotherConfigLib.createBuilder()
+        var screen = ConfigScreenBuilder.create()
                 .title(Component.literal("Resin Controller"))
                 .category(basicCategory)
                 .category(advancedCategory)
                 .save(() -> Controlify.instance().config().saveSafely());
 
-        bindsCategory.ifPresent(yacl::category);
+        bindsCategory.ifPresent(screen::category);
 
-        return yacl.build().generateScreen(parent);
+        return screen.generateScreen(parent);
     }
 
     private ConfigCategory createBasicCategory(
@@ -174,7 +171,6 @@ public class ControllerConfigScreenFactory {
                         .name(Component.translatable("controlify.gui.reduce_aiming_sensitivity"))
                         .description(OptionDescription.createBuilder()
                                 .text(Component.translatable("controlify.gui.reduce_aiming_sensitivity.tooltip"))
-                                .webpImage(screenshot("reduce-aim-sensitivity.webp"))
                                 .build())
                         .binding(def.reduceAimingSensitivity, () -> sens.reduceAimingSensitivity, v -> sens.reduceAimingSensitivity = v)
                         .controller(TickBoxControllerBuilder::create)
@@ -280,7 +276,6 @@ public class ControllerConfigScreenFactory {
                         .name(Component.translatable("controlify.gui.show_ingame_guide"))
                         .description(OptionDescription.createBuilder()
                                 .text(Component.translatable("controlify.gui.show_ingame_guide.tooltip"))
-                                .image(screenshot("ingame-button-guide.png"), 961, 306)
                                 .build())
                         .binding(gDefaults.guide.showIngameGuide, () -> gSettings.guide.showIngameGuide, v -> gSettings.guide.showIngameGuide = v)
                         .controller(TickBoxControllerBuilder::create)
@@ -304,7 +299,6 @@ public class ControllerConfigScreenFactory {
                         .name(Component.translatable("controlify.gui.show_screen_guide"))
                         .description(OptionDescription.createBuilder()
                                 .text(Component.translatable("controlify.gui.show_screen_guide.tooltip"))
-                                .webpImage(screenshot("screen-button-guide.webp"))
                                 .build())
                         .binding(gDefaults.guide.showScreenGuides, () -> gSettings.guide.showScreenGuides, v -> gSettings.guide.showScreenGuides = v)
                         .controller(TickBoxControllerBuilder::create)
@@ -344,12 +338,10 @@ public class ControllerConfigScreenFactory {
             Identifier groupName = deadzoneGroup.name();
             Component name = Component.translatable("controlify.deadzone_group." + groupName.getNamespace() + "." + groupName.getPath());
 
-            AtomicReference<Option<Float>> deadzoneRef = new AtomicReference<>();
             Option<Float> deadzoneOpt = Option.<Float>createBuilder()
                     .name(name)
                     .description(OptionDescription.createBuilder()
                             .text(Component.translatable("controlify.gui.axis_deadzone.tooltip", name))
-                            .customImage(CompletableFuture.completedFuture(deadzoneGroup.axes().size() == 4 ? Optional.of(new Deadzone2DImageRenderer(input, deadzoneGroup, deadzoneRef::get)) : Optional.empty()))
                             .build())
                     .binding(
                             def.sensitivity.getDeadzone(groupName),
@@ -360,7 +352,6 @@ public class ControllerConfigScreenFactory {
                             .range(0f, 1f).step(0.02f)
                             .formatValue(percentFormatter))
                     .build();
-            deadzoneRef.set(deadzoneOpt);
             group.option(deadzoneOpt);
             deadzoneOpts.add(deadzoneOpt);
         }
@@ -421,7 +412,6 @@ public class ControllerConfigScreenFactory {
                         .description(OptionDescription.of(Component.translatable("controlify.gui.clear_mapping.tooltip")))
                         .action((screen, button) -> config.mapping = def.mapping)
                         .build())
-                .collapsed(true)
                 .build());
     }
 
@@ -519,7 +509,6 @@ public class ControllerConfigScreenFactory {
                         .build());
 
         if (controller.isPresent() && controller.get().gyro().isEmpty()) {
-            gyroGroup.collapsed(true);
             gyroGroup.option(LabelOption.create(Component.translatable("controlify.gui.group.gyro.no_gyro.tooltip").withStyle(ChatFormatting.RED)));
         }
 
@@ -648,7 +637,6 @@ public class ControllerConfigScreenFactory {
                                 new RadialItems.BindingEditMode(controller.get()),
                                 screen
                         )))
-                        .text(Component.translatable("controlify.gui.radial_menu.btn_text"))
                         .build())
                 .option(Option.<Integer>createBuilder()
                         .name(Component.translatable("controlify.gui.radial_menu.btn_focus_timeout"))
@@ -735,29 +723,22 @@ public class ControllerConfigScreenFactory {
                 .name(binding.name())
                 .description(v -> OptionDescription.createBuilder()
                         .text(binding.description())
-                        .text(Component.translatable("controlify.gui.bind.currently_bound_to",
-                                Component.empty()
-                                        .append(Controlify.instance().inputFontMapper().getComponentFromInputs(
-                                                controller.info().type().namespace(),
-                                                v.getRelevantInputs()
-                                        ))
-                                        .append(CommonComponents.SPACE)
-                                        .append(Inputs.getInputComponentAnd(v.getRelevantInputs()))
-                        ))
-                        .text(v.equals(binding.defaultInput()) ? Component.empty() : Component.translatable("controlify.gui.bind.default_bound_to",
-                                Component.empty()
-                                        .append(Controlify.instance().inputFontMapper().getComponentFromInputs(
-                                                controller.info().type().namespace(),
-                                                binding.defaultInput().getRelevantInputs()
-                                        ))
-                                        .append(CommonComponents.SPACE)
-                                        .append(Inputs.getInputComponentAnd(
-                                                binding.defaultInput().getRelevantInputs()
-                                        ))
-                        ))
+                        .text(Component.translatable("controlify.gui.bind.currently_bound_to", describeInput(controller, v)))
+                        .text(v.equals(binding.defaultInput()) ? Component.empty() : Component.translatable("controlify.gui.bind.default_bound_to", describeInput(controller, binding.defaultInput())))
                         .build())
                 .binding(EmptyInput.INSTANCE, binding::boundInput, binding::setBoundInput)
                 .customController(opt -> new BindController(opt, controller));
+    }
+
+    private static Component describeInput(@Nullable ControllerEntity controller, Input input) {
+        MutableComponent text = Component.empty();
+        if (controller != null) {
+            text.append(Controlify.instance().inputFontMapper().getComponentFromInputs(
+                    controller.info().type().namespace(),
+                    input.getRelevantInputs()
+            )).append(CommonComponents.SPACE);
+        }
+        return text.append(Inputs.getInputComponentAnd(input.getRelevantInputs()));
     }
 
     private static Identifier screenshot(String filename) {
