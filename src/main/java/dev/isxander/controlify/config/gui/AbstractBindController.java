@@ -1,46 +1,40 @@
 package dev.isxander.controlify.config.gui;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import dev.isxander.controlify.api.event.ControlifyEvents;
-import dev.isxander.controlify.bindings.EmptyBind;
 import dev.isxander.controlify.bindings.IBind;
 import dev.isxander.controlify.controller.ControllerState;
+import dev.isxander.controlify.gui.options.ConfigScreen;
+import dev.isxander.controlify.gui.options.Option;
+import dev.isxander.controlify.gui.options.controller.WidgetControl;
 import dev.isxander.controlify.screenop.ComponentProcessor;
 import dev.isxander.controlify.screenop.ScreenProcessor;
-import dev.isxander.yacl.api.Controller;
-import dev.isxander.yacl.api.Option;
-import dev.isxander.yacl.api.utils.Dimension;
-import dev.isxander.yacl.gui.YACLScreen;
-import dev.isxander.yacl.gui.controllers.ControllerWidget;
-import dev.isxander.yacl.gui.utils.GuiUtils;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.Font;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.Optional;
 
-public abstract class AbstractBindController<T extends ControllerState> implements Controller<IBind<T>> {
-    private final Option<IBind<T>> option;
+/** A row showing the action's name and its bound button; pressing it waits for the next controller input and binds it. */
+public abstract class AbstractBindController<T extends ControllerState> extends WidgetControl<IBind<T>, AbstractBindController.BindButton<T>> implements ControlifyEvents.ControllerStateUpdate {
+    private static final Component AWAITING_TEXT = Component.translatable("controlify.gui.bind_input_awaiting").withStyle(ChatFormatting.ITALIC);
+
     public final dev.isxander.controlify.controller.Controller<T, ?> controller;
     private boolean conflicting;
+    private boolean awaitingControllerInput = false;
+    private boolean justTookInput = false;
 
     public AbstractBindController(Option<IBind<T>> option, dev.isxander.controlify.controller.Controller<T, ?> controller) {
-        this.option = option;
+        super(option);
         this.controller = controller;
     }
 
-    @Override
-    public Option<IBind<T>> option() {
-        return this.option;
-    }
-
-    @Override
-    public Component formatValue() {
-        return Component.empty();
-    }
-
     public void setConflicting(boolean conflicting) {
+        if (this.conflicting == conflicting) return;
         this.conflicting = conflicting;
+        refresh();
     }
 
     public boolean getConflicting() {
@@ -48,67 +42,84 @@ public abstract class AbstractBindController<T extends ControllerState> implemen
     }
 
     @Override
-    public abstract AbstractBindControllerElement<T> provideWidget(YACLScreen yaclScreen, Dimension<Integer> dimension);
+    public AbstractWidget createWidget(ConfigScreen screen, int width) {
+        awaitingControllerInput = false;
+        justTookInput = false;
+        return track(new BindButton<>(this, width));
+    }
 
-    public abstract static class AbstractBindControllerElement<T extends ControllerState> extends ControllerWidget<AbstractBindController<T>> implements ComponentProcessor, ControlifyEvents.ControllerStateUpdate {
-        private boolean awaitingControllerInput = false;
-        private boolean justTookInput = false;
-        private final Component awaitingText = Component.translatable("controlify.gui.bind_input_awaiting").withStyle(ChatFormatting.ITALIC);
+    @Override
+    public void refresh() {
+        if (widget == null) return;
+        widget.setMessage(option.name());
+        updateCommon();
+    }
 
-        public AbstractBindControllerElement(AbstractBindController<T> control, YACLScreen screen, Dimension<Integer> dim) {
-            super(control, screen, dim);
+    private void startAwaiting() {
+        if (awaitingControllerInput) return;
+        awaitingControllerInput = true;
+        ControllerBindHandler.setBindListener(this);
+    }
+
+    @Override
+    public void onControllerStateUpdate(dev.isxander.controlify.controller.Controller<?, ?> controller) {
+        if (controller != this.controller) return;
+
+        if (!awaitingControllerInput) return;
+
+        Optional<IBind<T>> pressedBind = getPressedBind();
+        if (pressedBind.isPresent()) {
+            option.requestSet(pressedBind.get());
+            awaitingControllerInput = false;
+            justTookInput = true;
+            ControllerBindHandler.clearBindListener();
+        }
+    }
+
+    public abstract Optional<IBind<T>> getPressedBind();
+
+    public static class BindButton<T extends ControllerState> extends Button implements ComponentProcessor {
+        private final AbstractBindController<T> control;
+
+        BindButton(AbstractBindController<T> control, int width) {
+            super(0, 0, width, 20, control.option().name(), b -> control.startAwaiting(), DEFAULT_NARRATION);
+            this.control = control;
         }
 
         @Override
-        protected void drawValueText(PoseStack matrices, int mouseX, int mouseY, float delta) {
-            if (awaitingControllerInput) {
-                textRenderer.drawShadow(matrices, awaitingText, getDimension().xLimit() - textRenderer.width(awaitingText) - getXPadding(), getDimension().centerY() - textRenderer.lineHeight / 2f, 0xFFFFFF);
+        public void renderString(PoseStack poseStack, Font font, int color) {
+            int right = getX() + getWidth() - 6;
+            int centerY = getY() + getHeight() / 2;
+
+            int valueWidth;
+            if (control.awaitingControllerInput) {
+                valueWidth = font.width(AWAITING_TEXT);
+                font.drawShadow(poseStack, AWAITING_TEXT, right - valueWidth, centerY - font.lineHeight / 2f, color);
             } else {
-                var bind = control.option().pendingValue();
-                bind.draw(matrices, getDimension().xLimit() - bind.drawSize().width(), getDimension().centerY());
-            }
-        }
-
-        @Override
-        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-            if (isFocused() && keyCode == GLFW.GLFW_KEY_ENTER && !awaitingControllerInput) {
-                awaitingControllerInput = true;
-                ControllerBindHandler.setBindListener(this);
-                return true;
+                IBind<T> bind = control.option().pendingValue();
+                valueWidth = bind.drawSize().width();
+                bind.draw(poseStack, right - valueWidth, centerY);
             }
 
-            return false;
-        }
-
-        @Override
-        public boolean mouseClicked(double mouseX, double mouseY, int button) {
-            if (getDimension().isPointInside((int)mouseX, (int)mouseY)) {
-                awaitingControllerInput = true;
-                ControllerBindHandler.setBindListener(this);
-                return true;
-            }
-
-            return false;
+            Component name = control.conflicting
+                    ? getMessage().copy().withStyle(ChatFormatting.RED)
+                    : getMessage();
+            renderScrollingString(poseStack, font, name, getX() + 6, getY(), right - valueWidth - 6, getY() + getHeight(), color);
         }
 
         @Override
         public boolean overrideControllerButtons(ScreenProcessor<?> screen, dev.isxander.controlify.controller.Controller<?, ?> controller) {
             if (controller != control.controller) return true;
 
-            if (!justTookInput && !awaitingControllerInput) {
-                if (controller.bindings().CLEAR_BINDING.justPressed()) {
-                    control.option().requestSet(new EmptyBind<>());
-                    return true;
-                }
-
+            if (!control.justTookInput && !control.awaitingControllerInput) {
                 if (controller.bindings().GUI_PRESS.justPressed()) {
-                    ControllerBindHandler.setBindListener(this);
-                    return awaitingControllerInput = true;
+                    control.startAwaiting();
+                    return true;
                 }
             }
 
-            if (justTookInput) {
-                justTookInput = false;
+            if (control.justTookInput) {
+                control.justTookInput = false;
                 return true;
             }
 
@@ -116,43 +127,8 @@ public abstract class AbstractBindController<T extends ControllerState> implemen
         }
 
         @Override
-        public void onControllerStateUpdate(dev.isxander.controlify.controller.Controller<?, ?> controller) {
-            if (controller != control.controller) return;
-
-            if (!awaitingControllerInput) return;
-
-            Optional<IBind<T>> pressedBind = getPressedBind();
-            if (pressedBind.isPresent()) {
-                control.option().requestSet(pressedBind.get());
-                awaitingControllerInput = false;
-                justTookInput = true;
-                ControllerBindHandler.clearBindListener();
-            }
-        }
-
-        @Override
         public boolean overrideControllerNavigation(ScreenProcessor<?> screen, dev.isxander.controlify.controller.Controller<?, ?> controller) {
-            return awaitingControllerInput || justTookInput;
+            return control.awaitingControllerInput || control.justTookInput;
         }
-
-        @Override
-        protected int getHoveredControlWidth() {
-            return getUnhoveredControlWidth();
-        }
-
-        @Override
-        protected int getUnhoveredControlWidth() {
-            if (awaitingControllerInput)
-                return textRenderer.width(awaitingText);
-
-            return control.option().pendingValue().drawSize().width();
-        }
-
-        @Override
-        protected int getValueColor() {
-            return control.conflicting ? 0xFF5555 : super.getValueColor();
-        }
-
-        public abstract Optional<IBind<T>> getPressedBind();
     }
 }

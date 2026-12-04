@@ -16,7 +16,8 @@ import dev.isxander.controlify.controller.gamepad.GamepadState;
 import dev.isxander.controlify.controller.joystick.JoystickController;
 import dev.isxander.controlify.controller.joystick.JoystickState;
 import dev.isxander.controlify.gui.DrawSize;
-import dev.isxander.yacl.api.Option;
+import dev.isxander.controlify.gui.options.Option;
+import dev.isxander.controlify.gui.options.OptionDescription;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -168,15 +169,15 @@ public class ControllerBindingImpl<T extends ControllerState> implements Control
 
     @Override
     public Option.Builder<?> startYACLOption() {
-        Option.Builder<IBind<T>> option = Option.createBuilder((Class<IBind<T>>) (Class<?>) IBind.class)
+        Option.Builder<IBind<T>> option = Option.<IBind<T>>createBuilder()
                 .name(name())
                 .binding(defaultBind(), this::currentBind, this::setCurrentBind)
-                .tooltip(this.description());
+                .description(OptionDescription.of(this.description()));
 
         if (controller instanceof GamepadController gamepad) {
-            ((Option.Builder<IBind<GamepadState>>) (Object) option).controller(opt -> new GamepadBindController(opt, gamepad));
+            ((Option.Builder<IBind<GamepadState>>) (Object) option).customController(opt -> new GamepadBindController(opt, gamepad));
         } else if (controller instanceof JoystickController<?> joystick) {
-            ((Option.Builder<IBind<JoystickState>>) (Object) option).controller(opt -> new JoystickBindController(opt, joystick));
+            ((Option.Builder<IBind<JoystickState>>) (Object) option).customController(opt -> new JoystickBindController(opt, joystick));
         }
 
         return option;

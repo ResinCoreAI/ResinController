@@ -85,7 +85,6 @@ dependencies {
         modRuntimeOnly(fabricApi.module(it, libs.versions.fabric.api.get()))
     }
 
-    modImplementation(libs.yet.another.config.lib)
     modImplementation(libs.mod.menu)
 
     api(libs.mixin.extras)
