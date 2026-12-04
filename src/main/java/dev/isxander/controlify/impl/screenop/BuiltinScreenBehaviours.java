@@ -70,6 +70,7 @@ public final class BuiltinScreenBehaviours {
 		registry.<RadialMenuScreen>register(RadialMenuScreen.class, RadialMenuScreen.Behaviour::new);
 		registry.<RadialMenuEditScreen>register(RadialMenuEditScreen.class, 200, RadialMenuEditScreen.Behaviour::new);
 		registry.<ControlifySettingsScreen>register(ControlifySettingsScreen.class, ControlifySettingsScreen.Behaviour::new);
+		registry.<dev.isxander.controlify.impl.gui.options.ConfigScreen>register(dev.isxander.controlify.impl.gui.options.ConfigScreen.class, dev.isxander.controlify.impl.gui.options.ConfigScreen.Behaviour::new);
 		registry.<ProfileSelectionScreen>register(ProfileSelectionScreen.class, ProfileSelectionScreen.Behaviour::new);
 		registry.<EnchantmentScreen>register(EnchantmentScreen.class, AdditionalSnapPointsBehaviour::new);
 		registry.<LoomScreen>register(LoomScreen.class, AdditionalSnapPointsBehaviour::new);

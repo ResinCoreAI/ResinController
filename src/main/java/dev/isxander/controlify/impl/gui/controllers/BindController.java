@@ -17,20 +17,28 @@ import dev.isxander.controlify.impl.action.activator.ActivatorConfig;
 import dev.isxander.controlify.impl.action.activator.LeafConfig;
 import dev.isxander.controlify.impl.controller.ControllerImpl;
 import dev.isxander.controlify.impl.controllermanager.ControllerType;
+import dev.isxander.controlify.impl.gui.options.ConfigScreen;
+import dev.isxander.controlify.impl.gui.options.Option;
+import dev.isxander.controlify.impl.gui.options.OptionDescription;
+import dev.isxander.controlify.impl.gui.options.controller.WidgetControl;
 import dev.isxander.controlify.impl.gui.screen.BindConsumerScreen;
 import dev.isxander.controlify.impl.utils.MinecraftUtil;
-import dev.isxander.yacl3.api.Controller;
-import dev.isxander.yacl3.api.Option;
-import dev.isxander.yacl3.api.utils.Dimension;
-import dev.isxander.yacl3.gui.YACLScreen;
-import dev.isxander.yacl3.gui.controllers.ControllerWidget;
-import dev.isxander.yacl3.gui.utils.GuiUtils;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.WidgetSprites;
+import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -41,10 +49,9 @@ import java.util.List;
 import java.util.Optional;
 
 /// Edits all of an action's bindings in one row: the action name, then a button per binding slot.
-public class BindController implements Controller<List<ActionBinding>> {
+public class BindController extends WidgetControl<List<ActionBinding>, BindController.BindControllerElement> {
 	public static final int SLOTS = 2;
 
-	private final Option<List<ActionBinding>> option;
 	public final @Nullable ControllerImpl controller;
 	private final ActivatorConfig<?> activator;
 	/// The leaf a binding may override the gesture of, if the action allows it.
@@ -53,20 +60,10 @@ public class BindController implements Controller<List<ActionBinding>> {
 	private List<Component> bindingLines = List.of();
 
 	public BindController(Option<List<ActionBinding>> option, @Nullable ControllerImpl controller, ActivatorConfig<?> activator) {
-		this.option = option;
+		super(option);
 		this.controller = controller;
 		this.activator = activator;
 		this.editableLeaf = activator.editableLeaf();
-	}
-
-	@Override
-	public Option<List<ActionBinding>> option() {
-		return this.option;
-	}
-
-	@Override
-	public Component formatValue() {
-		return Component.empty();
 	}
 
 	/// @param slotConflicts the most severe conflict on each slot, or null for none
@@ -74,6 +71,7 @@ public class BindController implements Controller<List<ActionBinding>> {
 	public void setConflicts(BindingConflicts.@Nullable Kind[] slotConflicts, List<Component> bindingLines) {
 		System.arraycopy(slotConflicts, 0, this.slotConflicts, 0, SLOTS);
 		this.bindingLines = List.copyOf(bindingLines);
+		this.updateCommon();
 	}
 
 	public List<Component> bindingLines() {
@@ -123,82 +121,139 @@ public class BindController implements Controller<List<ActionBinding>> {
 		this.setSlot(slot, Optional.of(binding.withGesture(next == defaultGesture ? null : next)));
 	}
 
+	private Identifier fontNamespace() {
+		return this.controller == null ? ControllerType.DEFAULT.id() : this.controller.info().type().id();
+	}
+
 	private Component slotText(int slot) {
-		Identifier fontNamespace = this.controller == null ? ControllerType.DEFAULT.id() : this.controller.info().type().id();
 		return this.slot(slot)
-				.map(binding -> Controlify.instance().inputFontMapper().getComponentFromBinding(fontNamespace, binding, this.activator.displayGesture(binding)))
+				.map(binding -> Controlify.instance().inputFontMapper().getComponentFromBinding(fontNamespace(), binding, this.activator.displayGesture(binding)))
 				.orElseGet(() -> Component.literal("-").withStyle(ChatFormatting.DARK_GRAY));
 	}
 
 	@Override
-	public BindControllerElement provideWidget(YACLScreen yaclScreen, Dimension<Integer> dimension) {
-		return new BindControllerElement(this, yaclScreen, dimension);
+	public AbstractWidget createWidget(ConfigScreen screen, int width) {
+		return this.track(new BindControllerElement(this, width));
 	}
 
-	public static class BindControllerElement extends ControllerWidget<BindController> implements ElementBehaviour {
-		private static final int SLOT_GAP = 2;
+	@Override
+	public void refresh() {
+		this.updateCommon();
+	}
 
+	/// The tooltip is the action's description, then the defaults if they were changed, then each binding and its conflicts.
+	@Override
+	protected void updateCommon() {
+		if (this.widget == null) {
+			return;
+		}
+		this.widget.active = this.option.available();
+		List<Component> info = new ArrayList<>();
+		List<ActionBinding> defaults = this.option.defaultValue();
+		if (!this.option.pendingValue().equals(defaults)) {
+			var fontMapper = Controlify.instance().inputFontMapper();
+			Component shown = defaults.isEmpty()
+					? fontMapper.getComponentFromInput(fontNamespace(), null)
+					: ComponentUtils.formatList(defaults, Component.literal(", "),
+							binding -> fontMapper.getComponentFromBinding(fontNamespace(), binding, this.activator.displayGesture(binding)));
+			info.add(Component.translatable("controlify.gui.bind.default_bound_to", shown));
+		}
+		info.addAll(this.bindingLines);
+		OptionDescription description = this.option.description();
+		if (!info.isEmpty()) {
+			MutableComponent joined = Component.empty();
+			for (int i = 0; i < info.size(); i++) {
+				if (i > 0) {
+					joined.append("\n");
+				}
+				joined.append(info.get(i));
+			}
+			description = description.with(joined);
+		}
+		Component tooltip = description.asTooltip();
+		this.widget.setTooltip(tooltip == null ? null : Tooltip.create(tooltip));
+	}
+
+	/// The row: the action name, then a button per binding slot.
+	public static class BindControllerElement extends AbstractWidget implements ElementBehaviour {
+		private static final int SLOT_GAP = 2;
+		private static final int INACTIVE_COLOUR = 0xFFA0A0A0;
+		private static final WidgetSprites BUTTON_SPRITES = new WidgetSprites(
+				Identifier.withDefaultNamespace("widget/button"),
+				Identifier.withDefaultNamespace("widget/button_disabled"),
+				Identifier.withDefaultNamespace("widget/button_highlighted")
+		);
+
+		private final BindController control;
 		public boolean awaitingControllerInput = false;
 		private final Component awaitingText = Component.translatable("controlify.gui.bind_input_awaiting").withStyle(ChatFormatting.ITALIC);
 		/// The slot keyboard and controller input act on. The mouse acts on whichever slot it is over.
 		private int selectedSlot = 0;
 
-		public BindControllerElement(BindController control, YACLScreen screen, Dimension<Integer> dim) {
-			super(control, screen, dim);
+		public BindControllerElement(BindController control, int width) {
+			super(0, 0, width, 20, control.option().name());
+			this.control = control;
 		}
 
 		@Override
-		public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-			hovered = isMouseOver(mouseX, mouseY);
+		protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+			Font font = Minecraft.getInstance().font;
+			int textY = getY() + (getHeight() - font.lineHeight) / 2 + 1;
+			int textColour = this.active ? -1 : INACTIVE_COLOUR;
 
 			// Unlike other options, the name sits outside any button so each slot reads as its own button.
-			Component name = control.option().changed() ? modifiedOptionName : control.option().name();
-			int nameWidth = getDimension().width() - getControlWidth() - getXPadding() * 2;
-			Component shortenedName = Component.literal(GuiUtils.shortenString(name.getString(), textRenderer, nameWidth, "..."))
-					.setStyle(name.getStyle());
-			graphics.text(textRenderer, shortenedName, getDimension().x() + getXPadding(), getTextY(), isAvailable() ? -1 : inactiveColor, true);
+			Component name = control.option().name();
+			if (control.option().changed()) {
+				name = name.copy().withStyle(ChatFormatting.ITALIC);
+			}
+			graphics.text(font, shorten(font, name, slotX(0) - getX() - 8), getX() + 4, textY, textColour, true);
 
 			for (int slot = 0; slot < SLOTS; slot++) {
 				int x1 = slotX(slot);
-				int x2 = x1 + slotWidth();
-				boolean highlighted = isOverSlot(slot, mouseX, mouseY) || focused && slot == selectedSlot;
+				boolean highlighted = isOverSlot(slot, mouseX, mouseY) || isFocused() && slot == selectedSlot;
 				// The button sprite is greyscale, so tinting it marks conflicts without touching the glyphs,
 				// which always render in their own colours.
 				graphics.blitSprite(
 						RenderPipelines.GUI_TEXTURED,
-						GuiUtils.BUTTON_SPRITES.get(isAvailable(), highlighted && isAvailable()),
-						x1, getDimension().y(),
-						x2 - x1, getDimension().height(),
+						BUTTON_SPRITES.get(this.active, highlighted && this.active),
+						x1, getY(),
+						slotWidth(), getHeight(),
 						slotTint(slot)
 				);
 
 				Component text = awaitingControllerInput && slot == selectedSlot ? awaitingText : control.slotText(slot);
-				Component shortened = textRenderer.width(text) > slotWidth() - 4
-						? Component.literal(GuiUtils.shortenString(text.getString(), textRenderer, slotWidth() - 4, "...")).setStyle(text.getStyle())
-						: text;
-				int textX = x1 + (slotWidth() - textRenderer.width(shortened)) / 2;
-				graphics.text(textRenderer, shortened, textX, getTextY() + 1, isAvailable() ? -1 : inactiveColor, true);
+				Component shortened = shorten(font, text, slotWidth() - 4);
+				int textX = x1 + (slotWidth() - font.width(shortened)) / 2;
+				graphics.text(font, shortened, textX, textY, textColour, true);
 			}
 		}
 
+		private static Component shorten(Font font, Component text, int maxWidth) {
+			if (font.width(text) <= maxWidth) {
+				return text;
+			}
+			String cut = font.plainSubstrByWidth(text.getString(), Math.max(0, maxWidth - font.width("...")));
+			return Component.literal(cut + "...").setStyle(text.getStyle());
+		}
+
 		private int slotWidth() {
-			return Math.min(100, (getDimension().width() / 2 - SLOT_GAP) / SLOTS);
+			return Math.min(100, (getWidth() / 2 - SLOT_GAP) / SLOTS);
 		}
 
 		private int slotX(int slot) {
-			int firstX = getDimension().xLimit() - SLOTS * slotWidth() - (SLOTS - 1) * SLOT_GAP;
+			int firstX = getRight() - SLOTS * slotWidth() - (SLOTS - 1) * SLOT_GAP;
 			return firstX + slot * (slotWidth() + SLOT_GAP);
 		}
 
 		private boolean isOverSlot(int slot, double mouseX, double mouseY) {
 			int x1 = slotX(slot);
 			return mouseX >= x1 && mouseX < x1 + slotWidth()
-					&& mouseY >= getDimension().y() && mouseY < getDimension().yLimit();
+					&& mouseY >= getY() && mouseY < getBottom();
 		}
 
 		private int slotTint(int slot) {
 			BindingConflicts.Kind conflict = control.slotConflicts[slot];
-			if (conflict == null || !isAvailable()) {
+			if (conflict == null || !this.active) {
 				return -1;
 			}
 			return switch (conflict) {
@@ -209,8 +264,8 @@ public class BindController implements Controller<List<ActionBinding>> {
 		}
 
 		/// The area the bind capture screen leaves undimmed: the slot being rebound.
-		public Dimension<Integer> awaitingSlotDimension() {
-			return Dimension.ofInt(slotX(selectedSlot), getDimension().y(), slotWidth(), getDimension().height());
+		public ScreenRectangle awaitingSlotDimension() {
+			return new ScreenRectangle(slotX(selectedSlot), getY(), slotWidth(), getHeight());
 		}
 
 		@Override
@@ -236,9 +291,13 @@ public class BindController implements Controller<List<ActionBinding>> {
 
 		@Override
 		public boolean mouseClicked(MouseButtonEvent mouseButtonEvent, boolean doubleClick) {
+			if (!this.active || !this.visible) {
+				return false;
+			}
 			for (int slot = 0; slot < SLOTS; slot++) {
 				if (isOverSlot(slot, mouseButtonEvent.x(), mouseButtonEvent.y())) {
 					selectedSlot = slot;
+					playDownSound(Minecraft.getInstance().getSoundManager());
 					if (mouseButtonEvent.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
 						control.cycleGesture(slot);
 					} else {
@@ -267,7 +326,7 @@ public class BindController implements Controller<List<ActionBinding>> {
 		public void handleNavigation(@NonNull ScreenContext<?> screen, dev.isxander.controlify.api.controller.@NonNull Controller controller, @NonNull Runnable next) {
 			// Horizontal navigation moves between slots; the option list only scrolls vertically.
 			// Past either end, the pulse is left for the screen to move focus on, such as to the reset button.
-			if (controller == control.controller && focused) {
+			if (controller == control.controller && isFocused()) {
 				if (selectedSlot > 0 && ControlifyActions.GUI_NAVI_LEFT.on(controller).pulse().consumeAllPulses()) {
 					moveSlot(-1);
 					return;
@@ -319,21 +378,8 @@ public class BindController implements Controller<List<ActionBinding>> {
 		}
 
 		@Override
-		public void unfocus() {
-			super.unfocus();
-			if (!awaitingControllerInput) {
-				selectedSlot = 0;
-			}
-		}
-
-		@Override
-		protected int getHoveredControlWidth() {
-			return getUnhoveredControlWidth();
-		}
-
-		@Override
-		protected int getUnhoveredControlWidth() {
-			return SLOTS * slotWidth() + (SLOTS - 1) * SLOT_GAP;
+		protected void updateWidgetNarration(NarrationElementOutput output) {
+			output.add(NarratedElementType.TITLE, createNarrationMessage());
 		}
 	}
 }

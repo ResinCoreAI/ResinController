@@ -51,6 +51,8 @@ dependencies {
 	// this needs to be on main because fabric is shared with main jar
 	implementation("net.fabricmc.fabric-api:fabric-transitive-access-wideners-v1")
     fabricLocalRuntime("net.fabricmc.fabric-api:fabric-api")
+    // @Nullable/@NotNull in the Fabric sources (used to come in through YetAnotherConfigLib)
+    fabricCompileOnly("org.jetbrains:annotations:26.0.2")
 
     commonApi(libs.sdl.java.api)
     commonInclude(libs.sdl.java.api)
@@ -60,13 +62,9 @@ dependencies {
 	commonApi(libs.steamworks)
 	commonInclude(libs.steamworks)
 
+    // JSON reader for the controller databases (used to come in through YetAnotherConfigLib)
     commonApi(libs.quilt.parsers.json)
-
-    compileOnlyApi("dev.isxander:yet-another-config-lib:${property("dep.yacl")}") {
-		exclude(group = "net.fabricmc.fabric-api")
-	}
-    fabricApi("dev.isxander:yet-another-config-lib:${property("dep.yacl")}")
-    neoforgeApi("dev.isxander:yet-another-config-lib:${property("dep.yacl-neoforge")}")
+    commonInclude(libs.quilt.parsers.json)
 
 	ifPresent("dep.mod-menu") {
 		fabricCompileOnly("maven.modrinth:modmenu:$it")
@@ -136,14 +134,12 @@ val commonManifest = manifests.manifest {
     homepage = sourcesUrl
 
     mixin("controlify.mixins.json")
-    mixin("controlify-compat.yacl.mixins.json")
     ifPresent("dep.iris") { mixin("controlify-compat.iris.mixins.json") }
     ifPresent("dep.sodium") { mixin("controlify-compat.sodium.mixins.json") }
     ifPresent("dep.svc") { mixin("controlify-compat.simple-voice-chat.mixins.json") }
     mixin("controlify-compat.rrls.mixins.json")
 
     dependency("minecraft", REQUIRED, minecraftRange)
-    dependency("yet_another_config_lib_v3", REQUIRED, "*")
 }
 manifests {
     val rrlsData = mapOf<String, Any>("rrls" to mapOf(
@@ -174,7 +170,10 @@ manifests {
         entrypoint("main", "dev.isxander.controlify.fabric.impl.ControlifyBootstrap")
         entrypoint("client", "dev.isxander.controlify.fabric.impl.ControlifyBootstrap")
         entrypoint("server", "dev.isxander.controlify.fabric.impl.ControlifyBootstrap")
-        dependency("fabricloader", REQUIRED, "[0.19,)")
+        // Fabric API for 26.1 needs Fabric Loader 0.18.4, so nothing older can run it anyway.
+        dependency("fabricloader", REQUIRED, "[0.18.4,)")
+        // the settings screens no longer come from YACL, which used to bring Fabric API in
+        dependency("fabric-api", REQUIRED, property("meta.fapi-range")!!.toString())
 
         mixin("controlify-platform.fabric.mixins.json")
 
@@ -382,7 +381,6 @@ publishMods {
         minecraftVersions.addAll(supportedMinecraftVersions)
 
         requires("fabric-api")
-        requires("yacl")
         optional("modmenu")
     }
 
@@ -396,7 +394,6 @@ publishMods {
         minecraftVersions.addAll(supportedMinecraftVersions)
 
         requires("fabric-api")
-        requires("yacl")
         optional("modmenu")
     }
 }

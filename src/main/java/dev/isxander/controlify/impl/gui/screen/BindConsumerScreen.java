@@ -16,9 +16,9 @@ import dev.isxander.controlify.impl.gui.controllers.BindController;
 import dev.isxander.controlify.impl.input.signal.LogicalSignal;
 import dev.isxander.controlify.impl.utils.MinecraftUtil;
 import dev.isxander.controlify.impl.screenop.ScreenRuntime;
-import dev.isxander.yacl3.api.utils.Dimension;
 import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -118,17 +118,17 @@ public class BindConsumerScreen extends Screen {
 
 	@Override
 	public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		Dimension<Integer> dim = widgetToFocus.awaitingSlotDimension();
+		ScreenRectangle dim = widgetToFocus.awaitingSlotDimension();
 
-		backgroundScreen.extractRenderStateWithTooltipAndSubtitles(graphics, dim.centerX(), dim.centerY(), a);
+		backgroundScreen.extractRenderStateWithTooltipAndSubtitles(graphics, dim.left() + dim.width() / 2, dim.top() + dim.height() / 2, a);
 
 		graphics.nextStratum();
 
 		// darken everything except the widget
-		graphics.fill(0, 0, width, dim.y(), 0x80000000);
-		graphics.fill(0, dim.y(), dim.x(), height, 0x80000000);
-		graphics.fill(dim.xLimit(), dim.y(), width, height, 0x80000000);
-		graphics.fill(dim.x(), dim.yLimit(), dim.xLimit(), height, 0x80000000);
+		graphics.fill(0, 0, width, dim.top(), 0x80000000);
+		graphics.fill(0, dim.top(), dim.left(), height, 0x80000000);
+		graphics.fill(dim.right(), dim.top(), width, height, 0x80000000);
+		graphics.fill(dim.left(), dim.bottom(), dim.right(), height, 0x80000000);
 
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 	}

@@ -35,18 +35,13 @@ import dev.isxander.controlify.api.gui.font.ActionGlyphs;
 import dev.isxander.controlify.impl.action.ControlifyActions;
 import dev.isxander.controlify.impl.gui.controllers.BindController;
 import java.util.Locale;
-import net.minecraft.network.chat.ComponentUtils;
-import dev.isxander.controlify.impl.gui.controllers.BindingInfoImageRenderer;
-import dev.isxander.controlify.impl.gui.controllers.ControllerSpriteImageRenderer;
-import dev.isxander.controlify.impl.gui.controllers.Deadzone2DImageRenderer;
 import dev.isxander.controlify.impl.ingame.look.FlickSnap;
 import dev.isxander.controlify.impl.ingame.InputCurves;
 import dev.isxander.controlify.impl.input.mapping.DeadzoneGroup;
 import dev.isxander.controlify.impl.server.ServerPolicies;
-import dev.isxander.controlify.impl.utils.CUtil;
 import dev.isxander.controlify.impl.utils.MinecraftUtil;
-import dev.isxander.yacl3.api.*;
-import dev.isxander.yacl3.api.controller.*;
+import dev.isxander.controlify.impl.gui.options.*;
+import dev.isxander.controlify.impl.gui.options.controller.*;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -57,8 +52,6 @@ import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -99,7 +92,7 @@ public class ControllerConfigScreenFactory {
 		var hardwareCategory = createHardwareCategory(settings, defaults, controller);
 		var generalCategory = createGeneralCategory(settings, defaults, controller); // must be last for new options
 
-		var yacl = YetAnotherConfigLib.createBuilder()
+		var builder = ConfigScreenBuilder.create()
 				.title(Component.literal("Resin Controller"))
 				.category(generalCategory)
 				.category(aimingCategory)
@@ -110,12 +103,12 @@ public class ControllerConfigScreenFactory {
 					Controlify.instance().config().saveSafely();
 				});
 
-		bindsCategory.ifPresent(yacl::category);
-		yacl.category(interfaceCategory);
-		yacl.category(feedbackCategory);
-		hardwareCategory.ifPresent(yacl::category);
+		bindsCategory.ifPresent(builder::category);
+		builder.category(interfaceCategory);
+		builder.category(feedbackCategory);
+		hardwareCategory.ifPresent(builder::category);
 
-		return yacl.build().generateScreen(parent);
+		return builder.generateScreen(parent);
 	}
 
 	private ConfigCategory createGeneralCategory(
@@ -260,9 +253,7 @@ public class ControllerConfigScreenFactory {
 		Identifier typeId = type != null
 				? type.id()
 				: device != null ? device.controllerType : ControllerType.DEFAULT.id();
-		Identifier sprite = type != null ? type.getIconSprite() : typeId.withPrefix("controllers/");
 
-		builder.customImage(new ControllerSpriteImageRenderer(sprite));
 		builder.text(Component.translatable("controlify.gui.controller_selection.info.uid", uid).withStyle(ChatFormatting.GRAY));
 		builder.text(Component.translatable("controlify.gui.controller_selection.info.type", typeId.toString()).withStyle(ChatFormatting.GRAY));
 		if (connected != null) {
@@ -326,7 +317,6 @@ public class ControllerConfigScreenFactory {
 						.name(Component.translatable("controlify.gui.reduce_aiming_sensitivity"))
 						.description(OptionDescription.createBuilder()
 								.text(Component.translatable("controlify.gui.reduce_aiming_sensitivity.tooltip"))
-								.webpImage(screenshot("reduce-aim-sensitivity.webp"))
 								.build())
 						.binding(def.reduceAimingSensitivity, () -> sens.reduceAimingSensitivity, v -> sens.reduceAimingSensitivity = v)
 						.controller(TickBoxControllerBuilder::create)
@@ -339,6 +329,7 @@ public class ControllerConfigScreenFactory {
 						.binding(def.lookInputCurve, () -> sens.lookInputCurve, v -> sens.lookInputCurve = v)
 						.controller(opt -> EnumControllerBuilder.create(opt)
 								.enumClass(InputCurves.class))
+						.available(!sens.isLCE)
 						.build())
 				.option(Option.<Boolean>createBuilder()
 						.name(Component.translatable("controlify.gui.is_lce"))
@@ -433,7 +424,6 @@ public class ControllerConfigScreenFactory {
 						.name(Component.translatable("controlify.gui.show_ingame_guide"))
 						.description(OptionDescription.createBuilder()
 								.text(Component.translatable("controlify.gui.show_ingame_guide.tooltip"))
-								.image(screenshot("ingame-button-guide.png"), 961, 306)
 								.build())
 						.binding(gDefaults.guide.showIngameGuide, () -> gSettings.guide.showIngameGuide, v -> gSettings.guide.showIngameGuide = v)
 						.controller(TickBoxControllerBuilder::create)
@@ -457,7 +447,6 @@ public class ControllerConfigScreenFactory {
 						.name(Component.translatable("controlify.gui.show_screen_guide"))
 						.description(OptionDescription.createBuilder()
 								.text(Component.translatable("controlify.gui.show_screen_guide.tooltip"))
-								.webpImage(screenshot("screen-button-guide.webp"))
 								.build())
 						.binding(gDefaults.guide.showScreenGuides, () -> gSettings.guide.showScreenGuides, v -> gSettings.guide.showScreenGuides = v)
 						.controller(TickBoxControllerBuilder::create)
@@ -562,12 +551,10 @@ public class ControllerConfigScreenFactory {
 			Identifier groupName = deadzoneGroup.name();
 			Component name = Component.translatable("controlify.deadzone_group." + groupName.getNamespace() + "." + groupName.getPath());
 
-			AtomicReference<Option<Float>> deadzoneRef = new AtomicReference<>();
 			Option<Float> deadzoneOpt = Option.<Float>createBuilder()
 					.name(name)
 					.description(OptionDescription.createBuilder()
 							.text(Component.translatable("controlify.gui.axis_deadzone.tooltip", name))
-							.customImage(CompletableFuture.completedFuture(deadzoneGroup.axes().size() == 4 ? Optional.of(new Deadzone2DImageRenderer(input, deadzoneGroup, deadzoneRef::get)) : Optional.empty()))
 							.build())
 					.binding(
 							def.sensitivity.getDeadzone(groupName),
@@ -578,7 +565,6 @@ public class ControllerConfigScreenFactory {
 							.range(0f, 1f).step(0.02f)
 							.formatValue(percentFormatter))
 					.build();
-			deadzoneRef.set(deadzoneOpt);
 			group.option(deadzoneOpt);
 			deadzoneOpts.add(deadzoneOpt);
 		}
@@ -626,7 +612,7 @@ public class ControllerConfigScreenFactory {
 						.range(50, 500).step(10)
 						.formatValue(millisFormatter))
 				.addListener((opt, event) -> {
-					// YACL fires listeners while each option is still being built, before both exist.
+					// Listeners can run before both options exist.
 					if (gestureOptions.size() < 2) {
 						return;
 					}
@@ -646,7 +632,7 @@ public class ControllerConfigScreenFactory {
 						.range(200, 1500).step(50)
 						.formatValue(millisFormatter))
 				.addListener((opt, event) -> {
-					// YACL fires listeners while each option is still being built, before both exist.
+					// Listeners can run before both options exist.
 					if (gestureOptions.size() < 2) {
 						return;
 					}
@@ -1251,37 +1237,14 @@ public class ControllerConfigScreenFactory {
 	}
 
 	private Option.Builder<List<ActionBinding>> createActionOpt(Action action, ProfileSettings settings, @Nullable ControllerImpl controller) {
-		Identifier fontNamespace = controller == null
-				? ControllerType.DEFAULT.id()
-				: controller.info().type().id();
 		ActivatorConfig<?> activator = ((ActionImpl) action).activatorConfig();
-		var fontMapper = Controlify.instance().inputFontMapper();
-		// The description is built before the controller exists, but renders after it.
-		AtomicReference<BindController> bindController = new AtomicReference<>();
-		AtomicReference<Option<List<ActionBinding>>> optionRef = new AtomicReference<>();
-
+		// The tooltip also lists the defaults and each binding's conflicts; the controller adds those.
 		var description = OptionDescription.createBuilder()
 				.text(action.spec().description());
 		if (activator.editableLeaf().isPresent()) {
 			description.text(Component.translatable("controlify.gui.bind.gesture_hint",
 					ActionGlyphs.action(ControlifyActions.GUI_ABSTRACT_ACTION_2)).withStyle(ChatFormatting.AQUA));
 		}
-		description.customImage(new BindingInfoImageRenderer(() -> {
-			List<Component> lines = new ArrayList<>();
-			Option<List<ActionBinding>> option = optionRef.get();
-			if (option != null && !option.pendingValue().equals(action.defaultBindings())) {
-				Component defaults = action.defaultBindings().isEmpty()
-						? fontMapper.getComponentFromInput(fontNamespace, null)
-						: ComponentUtils.formatList(action.defaultBindings(), Component.literal(", "),
-								binding -> fontMapper.getComponentFromBinding(fontNamespace, binding, activator.displayGesture(binding)));
-				lines.add(Component.translatable("controlify.gui.bind.default_bound_to", defaults));
-			}
-			BindController controllerInstance = bindController.get();
-			if (controllerInstance != null) {
-				lines.addAll(controllerInstance.bindingLines());
-			}
-			return lines;
-		}));
 
 		return Option.<List<ActionBinding>>createBuilder()
 				.name(action.spec().name())
@@ -1295,16 +1258,7 @@ public class ControllerConfigScreenFactory {
 						settings.input.bindings.bindings.put(action.spec().id(), bindings);
 					}
 				})
-				.customController(opt -> {
-					optionRef.set(opt);
-					var created = new BindController(opt, controller, activator);
-					bindController.set(created);
-					return created;
-				});
-	}
-
-	private static Identifier screenshot(String filename) {
-		return CUtil.rl("textures/screenshots/" + filename);
+				.customController(opt -> new BindController(opt, controller, activator));
 	}
 
 	private static MutableComponent notSupportedText(Component featureName) {

@@ -8,7 +8,7 @@ package dev.isxander.controlify.impl.reacharound;
 
 import com.mojang.serialization.Codec;
 import dev.isxander.controlify.impl.Controlify;
-import dev.isxander.yacl3.api.NameableEnum;
+import dev.isxander.controlify.impl.gui.options.NameableEnum;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;

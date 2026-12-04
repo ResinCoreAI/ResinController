@@ -20,7 +20,7 @@ import dev.isxander.controlify.impl.controller.ControllerImpl;
 import dev.isxander.controlify.impl.controller.haptic.SteamHapticsComponent;
 import dev.isxander.controlify.impl.utils.CUtil;
 import dev.isxander.controlify.impl.utils.MinecraftUtil;
-import dev.isxander.yacl3.gui.YACLScreen;
+import dev.isxander.controlify.impl.gui.options.ConfigScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.resources.Identifier;
@@ -55,7 +55,7 @@ public final class LiveFeedbackServices implements FeedbackServices {
 	/// config screen, where vibration can be tested. Feedback for menus is still felt.
 	public static boolean shouldSilenceGame(Minecraft minecraft) {
 		boolean isPaused = minecraft.isPaused() || MinecraftUtil.getScreen() instanceof PauseScreen;
-		boolean isConfigScreen = MinecraftUtil.getScreen() instanceof YACLScreen;
+		boolean isConfigScreen = MinecraftUtil.getScreen() instanceof ConfigScreen;
 		return isPaused && !isConfigScreen;
 	}
 

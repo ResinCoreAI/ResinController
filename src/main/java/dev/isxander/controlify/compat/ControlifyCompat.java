@@ -10,7 +10,6 @@ import dev.isxander.controlify.compat.fancymenu.FancyMenuCompat;
 import dev.isxander.controlify.compat.iris.screenop.IrisScreenBehaviours;
 import dev.isxander.controlify.compat.simplevoicechat.SimpleVoiceChatCompat;
 import dev.isxander.controlify.compat.sodium.screenop.SodiumScreenBehaviours;
-import dev.isxander.controlify.compat.yacl.screenop.YACLScreenBehaviours;
 import dev.isxander.controlify.impl.platform.main.PlatformMainUtil;
 import dev.isxander.controlify.impl.utils.CUtil;
 import net.minecraft.util.Util;
@@ -29,7 +28,6 @@ public class ControlifyCompat {
 	public static final String FANCY_MENU = "fancymenu";
 
 	public static void initializeScreenBehaviours() {
-		YACLScreenBehaviours.initialize();
 		//? if sodium {
 		wrapCompatCall("sodium", SodiumScreenBehaviours::initialize);
 		//?}

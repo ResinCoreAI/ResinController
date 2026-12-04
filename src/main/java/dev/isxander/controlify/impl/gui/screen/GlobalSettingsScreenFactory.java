@@ -14,8 +14,8 @@ import dev.isxander.controlify.impl.server.ServerPolicies;
 import dev.isxander.controlify.impl.server.ServerPolicy;
 import dev.isxander.controlify.impl.utils.CUtil;
 import dev.isxander.controlify.impl.utils.DebugDump;
-import dev.isxander.yacl3.api.*;
-import dev.isxander.yacl3.api.controller.*;
+import dev.isxander.controlify.impl.gui.options.*;
+import dev.isxander.controlify.impl.gui.options.controller.*;
 import net.minecraft.ChatFormatting;
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
@@ -23,16 +23,15 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 
 import java.util.concurrent.atomic.AtomicReference;
 
 public class GlobalSettingsScreenFactory {
 	public static Screen createGlobalSettingsScreen(Screen parent) {
 		var globalSettings = Controlify.instance().config().getSettings().globalSettings();
-		AtomicReference<ListOption<String>> analogueMovementWhitelist = new AtomicReference<>();
+		AtomicReference<ListOption> analogueMovementWhitelist = new AtomicReference<>();
 
-		return YetAnotherConfigLib.createBuilder()
+		return ConfigScreenBuilder.create()
 				.title(Component.translatable("controlify.gui.global_settings.title"))
 				.save(() -> Controlify.instance().config().saveSafely())
 				.category(ConfigCategory.createBuilder()
@@ -46,7 +45,6 @@ public class GlobalSettingsScreenFactory {
 								.option(Option.<ReachAroundMode>createBuilder()
 										.name(Component.translatable("controlify.gui.reach_around"))
 										.description(state -> OptionDescription.createBuilder()
-												.webpImage(screenshot("reach-around-placement.webp"))
 												.text(Component.translatable("controlify.gui.reach_around.tooltip"))
 												.text(Component.translatable("controlify.gui.reach_around.tooltip.parity").withStyle(ChatFormatting.GRAY))
 												.text(state == ReachAroundMode.EVERYWHERE ? Component.translatable("controlify.gui.reach_around.tooltip.warning").withStyle(ChatFormatting.RED) : Component.empty())
@@ -89,24 +87,29 @@ public class GlobalSettingsScreenFactory {
 										.action((screen, button) -> {
 											ServerData server = Minecraft.getInstance().getCurrentServer();
 											if (server != null) {
-												analogueMovementWhitelist.get().insertNewEntry().requestSet(server.ip);
+												analogueMovementWhitelist.get().addEntry(server.ip);
 											}
 										})
 										.available(Minecraft.getInstance().getCurrentServer() != null)
 										.build())
 								.build())
 						.group(Util.make(() -> {
-							var list = ListOption.<String>createBuilder()
+							var list = ListOption.createBuilder()
 									.name(Component.translatable("controlify.gui.analogue_movement_whitelist"))
 									.description(OptionDescription.createBuilder()
 											.text(Component.translatable("controlify.gui.analogue_movement_whitelist.tooltip"))
 											.build())
 									.binding(GlobalSettings.defaults().analogueMovementWhitelist, () -> globalSettings.analogueMovementWhitelist, v -> globalSettings.analogueMovementWhitelist = v)
-									.controller(StringControllerBuilder::create)
-									.initial("Server IP here")
 									.build();
 							analogueMovementWhitelist.set(list);
-							return list;
+							// the box has no label of its own, so the group carries the name
+							return OptionGroup.createBuilder()
+									.name(Component.translatable("controlify.gui.analogue_movement_whitelist"))
+									.description(OptionDescription.createBuilder()
+											.text(Component.translatable("controlify.gui.analogue_movement_whitelist.tooltip"))
+											.build())
+									.option(list)
+									.build();
 						}))
 						.group(OptionGroup.createBuilder()
 								.name(Component.translatable("controlify.gui.miscellaneous"))
@@ -173,10 +176,7 @@ public class GlobalSettingsScreenFactory {
 										.build())
 								.build())
 						.build())
-				.build().generateScreen(parent);
+				.generateScreen(parent);
 	}
 
-	private static Identifier screenshot(String filename) {
-		return CUtil.rl("textures/screenshots/" + filename);
-	}
 }
