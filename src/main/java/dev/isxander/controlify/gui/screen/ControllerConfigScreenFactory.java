@@ -17,8 +17,8 @@ import dev.isxander.controlify.rumble.RumbleSource;
 import dev.isxander.controlify.rumble.RumbleState;
 import dev.isxander.controlify.server.ServerPolicies;
 import dev.isxander.controlify.server.ServerPolicy;
-import dev.isxander.yacl3.api.*;
-import dev.isxander.yacl3.api.controller.*;
+import dev.isxander.controlify.gui.options.*;
+import dev.isxander.controlify.gui.options.controller.*;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -37,7 +37,7 @@ public class ControllerConfigScreenFactory {
     private static final ValueFormatter<Float> percentOrOffFormatter = v -> v == 0 ? CommonComponents.OPTION_OFF : percentFormatter.format(v);
     private static final Component newOptionLabel = Component.translatable("controlify.gui.new_options.label").withStyle(ChatFormatting.GOLD);
 
-    private final List<Option<?>> newOptions = new ArrayList<>();
+    private final List<OptionEntry> newOptions = new ArrayList<>();
 
     public static Screen generateConfigScreen(Screen parent, Controller<?, ?> controller) {
         return new ControllerConfigScreenFactory().generateConfigScreen0(parent, controller);
@@ -51,13 +51,13 @@ public class ControllerConfigScreenFactory {
         var bindsCategory = createBindsCategory(controller);
         var basicCategory = createBasicCategory(controller, def, config); // must be last for new options
 
-        return YetAnotherConfigLib.createBuilder()
+        return ConfigScreenBuilder.create()
                 .title(Component.literal("Resin Controller"))
                 .category(basicCategory)
                 .category(advancedCategory)
                 .category(bindsCategory)
                 .save(() -> Controlify.instance().config().save())
-                .build().generateScreen(parent);
+                .generateScreen(parent);
     }
 
     private ConfigCategory createBasicCategory(Controller<?, ?> controller, ControllerConfig def, ControllerConfig config) {
@@ -123,7 +123,6 @@ public class ControllerConfigScreenFactory {
                         .name(Component.translatable("controlify.gui.reduce_aiming_sensitivity"))
                         .description(OptionDescription.createBuilder()
                                 .text(Component.translatable("controlify.gui.reduce_aiming_sensitivity.tooltip"))
-                                .webpImage(screenshot("reduce-aim-sensitivity.webp"))
                                 .build())
                         .binding(def.reduceAimingSensitivity, () -> config.reduceAimingSensitivity, v -> config.reduceAimingSensitivity = v)
                         .controller(TickBoxControllerBuilder::create)
@@ -185,7 +184,6 @@ public class ControllerConfigScreenFactory {
                         .name(Component.translatable("controlify.gui.show_ingame_guide"))
                         .description(OptionDescription.createBuilder()
                                 .text(Component.translatable("controlify.gui.show_ingame_guide.tooltip"))
-                                .image(screenshot("ingame-button-guide.png"), 961, 306)
                                 .build())
                         .binding(def.showIngameGuide, () -> config.showIngameGuide, v -> config.showIngameGuide = v)
                         .controller(TickBoxControllerBuilder::create)
@@ -196,13 +194,12 @@ public class ControllerConfigScreenFactory {
                         .binding(def.ingameGuideBottom, () -> config.ingameGuideBottom, v -> config.ingameGuideBottom = v)
                         .controller(opt -> BooleanControllerBuilder.create(opt)
                                 .formatValue(v -> Component.translatable(v ? "controlify.gui.format.bottom" : "controlify.gui.format.top")))
-                        .flag(mc -> Controlify.instance().inGameButtonGuide().ifPresent(InGameButtonGuide::refreshLayout))
+                        .onApply(() -> Controlify.instance().inGameButtonGuide().ifPresent(InGameButtonGuide::refreshLayout))
                         .build())
                 .option(Option.<Boolean>createBuilder()
                         .name(Component.translatable("controlify.gui.show_screen_guide"))
                         .description(OptionDescription.createBuilder()
                                 .text(Component.translatable("controlify.gui.show_screen_guide.tooltip"))
-                                .webpImage(screenshot("screen-button-guide.webp"))
                                 .build())
                         .binding(def.showScreenGuide, () -> config.showScreenGuide, v -> config.showScreenGuide = v)
                         .controller(TickBoxControllerBuilder::create)
@@ -351,7 +348,6 @@ public class ControllerConfigScreenFactory {
                         .text(newOptionLabel)
                         .build())
                 .action((screen, opt) -> Minecraft.getInstance().setScreen(new RadialMenuScreen(controller, true, screen)))
-                .text(Component.translatable("controlify.gui.radial_menu.btn_text"))
                 .build();
         newOptions.add(editRadialButton);
         Option<?> radialBind = controller.bindings().RADIAL_MENU.startYACLOption()
@@ -494,8 +490,7 @@ public class ControllerConfigScreenFactory {
                 .name(Component.translatable("controlify.gui.group.gyro"))
                 .description(OptionDescription.createBuilder()
                         .text(Component.translatable("controlify.gui.group.gyro.tooltip"))
-                        .build())
-                .collapsed(!hasGyro);
+                        .build());
         if (hasGyro) {
             gyroGroup.option(gyroSensitivity = Option.<Float>createBuilder()
                     .name(Component.translatable("controlify.gui.gyro_look_sensitivity"))

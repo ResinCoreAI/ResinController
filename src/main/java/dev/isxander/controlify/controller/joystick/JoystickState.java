@@ -6,7 +6,7 @@ import dev.isxander.controlify.controller.joystick.mapping.UnmappedJoystickMappi
 import dev.isxander.controlify.debug.DebugProperties;
 import dev.isxander.controlify.utils.ControllerUtils;
 import dev.isxander.controlify.utils.Log;
-import dev.isxander.yacl3.api.NameableEnum;
+import dev.isxander.controlify.gui.options.NameableEnum;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
