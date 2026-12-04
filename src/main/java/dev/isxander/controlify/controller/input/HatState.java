@@ -1,7 +1,7 @@
 package dev.isxander.controlify.controller.input;
 
 import com.mojang.serialization.Codec;
-import dev.isxander.yacl3.api.NameableEnum;
+import dev.isxander.controlify.gui.options.NameableEnum;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.NotNull;

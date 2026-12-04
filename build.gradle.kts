@@ -38,7 +38,6 @@ val mixins = mapOf(
     "controlify-compat.iris" to isPropDefined("deps.iris"),
     "controlify-compat.sodium" to isPropDefined("deps.sodium"),
     "controlify-compat.reeses-sodium-options" to isPropDefined("deps.reesesSodiumOptions"),
-    "controlify-compat.yacl" to true,
     "controlify-compat.simple-voice-chat" to isPropDefined("deps.simpleVoiceChat"),
     "controlify-platform.fabric" to isFabric,
     "controlify-platform.neoforge" to isNeoforge,
@@ -174,12 +173,6 @@ dependencies {
     } else if (isForge) {
         "forge"("net.minecraftforge:forge:${findProperty("deps.forge")}")
     }
-
-    modApi("dev.isxander:yet-another-config-lib:${property("deps.yacl")}") {
-        // was including old fapi version that broke things at runtime
-        exclude(group = "net.fabricmc.fabric-api", module = "fabric-api")
-        exclude(group = "thedarkcolour")
-    }.forgeRuntime()
 
     // bindings for SDL3
     api("dev.isxander:libsdl4j:${property("deps.sdl3Target")}-${property("deps.sdl34jBuild")}")
@@ -347,9 +340,6 @@ publishMods {
             accessToken.set(findProperty("modrinth.token")?.toString())
             minecraftVersions.addAll(stableMCVersions)
             minecraftVersions.addAll(versionList("pub.modrinthMC"))
-
-            requires { slug.set("yacl") }
-
             if (isFabric) {
                 requires { slug.set("fabric-api") }
                 optional { slug.set("modmenu") }
@@ -364,9 +354,6 @@ publishMods {
             accessToken.set(findProperty("curseforge.token")?.toString())
             minecraftVersions.addAll(stableMCVersions)
             minecraftVersions.addAll(versionList("pub.curseMC"))
-
-            requires { slug.set("yacl") }
-
             if (isFabric) {
                 requires { slug.set("fabric-api") }
                 optional { slug.set("modmenu") }

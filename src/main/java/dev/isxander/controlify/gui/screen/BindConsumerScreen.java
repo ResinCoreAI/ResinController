@@ -2,12 +2,11 @@ package dev.isxander.controlify.gui.screen;
 
 import dev.isxander.controlify.bindings.input.Input;
 import dev.isxander.controlify.controller.ControllerEntity;
-import dev.isxander.controlify.gui.controllers.BindController;
 import dev.isxander.controlify.screenop.ScreenProcessor;
 import dev.isxander.controlify.screenop.ScreenProcessorProvider;
-import dev.isxander.yacl3.api.Option;
-import dev.isxander.yacl3.api.utils.Dimension;
+import dev.isxander.controlify.gui.options.Option;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -17,38 +16,42 @@ public class BindConsumerScreen extends Screen implements ScreenProcessorProvide
     private final BindConsumer bindConsumer;
     private final Option<Input> option;
     private final Screen backgroundScreen;
-    private final BindController.BindControllerElement widgetToFocus;
+    private final AbstractWidget widgetToFocus;
+    private final Runnable onFinished;
     private final ScreenProcessorImpl screenProcessor = new ScreenProcessorImpl(this);
 
     private int ticksTillClose;
     private int ticksTillInput;
 
-    public BindConsumerScreen(BindConsumer bindConsumer, Option<Input> option, BindController.BindControllerElement widgetToFocus, Screen backgroundScreen) {
+    public BindConsumerScreen(BindConsumer bindConsumer, Option<Input> option, AbstractWidget widgetToFocus, Runnable onFinished, Screen backgroundScreen) {
         super(Component.empty());
         this.bindConsumer = bindConsumer;
         this.option = option;
         this.widgetToFocus = widgetToFocus;
+        this.onFinished = onFinished;
         this.backgroundScreen = backgroundScreen;
         this.ticksTillInput = 5;
     }
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float tickDelta) {
-        Dimension<Integer> dim = widgetToFocus.getDimension();
+        int x = widgetToFocus.getX(), y = widgetToFocus.getY();
+        int xLimit = x + widgetToFocus.getWidth(), yLimit = y + widgetToFocus.getHeight();
+        int centerX = (x + xLimit) / 2, centerY = (y + yLimit) / 2;
 
         guiGraphics.pose().pushPose();
         // text renders with z > 0 so push everything back so text doesn't pop through fill
         guiGraphics.pose().translate(0, 0, -20);
 
-        backgroundScreen.render(guiGraphics, dim.centerX(), dim.centerY(), tickDelta);
+        backgroundScreen.render(guiGraphics, centerX, centerY, tickDelta);
 
         guiGraphics.pose().popPose();
 
         // darken everything except the widget
-        guiGraphics.fill(0, 0, width, dim.y() - 1, 0x80000000);
-        guiGraphics.fill(0, dim.y(), dim.x() - 1, height, 0x80000000);
-        guiGraphics.fill(dim.xLimit() + 1, dim.y() - 1, width, height, 0x80000000);
-        guiGraphics.fill(dim.x(), dim.yLimit() + 1, dim.xLimit(), height, 0x80000000);
+        guiGraphics.fill(0, 0, width, y - 1, 0x80000000);
+        guiGraphics.fill(0, y, x - 1, height, 0x80000000);
+        guiGraphics.fill(xLimit + 1, y - 1, width, height, 0x80000000);
+        guiGraphics.fill(x, yLimit + 1, xLimit, height, 0x80000000);
 
         super.render(guiGraphics, mouseX, mouseY, tickDelta);
     }
@@ -68,7 +71,7 @@ public class BindConsumerScreen extends Screen implements ScreenProcessorProvide
         if (ticksTillClose > 0) {
             ticksTillClose--;
             if (ticksTillClose == 0) {
-                widgetToFocus.awaitingControllerInput = false;
+                onFinished.run();
                 // don't call setScreen because will cause background to re-init
                 minecraft.screen = backgroundScreen;
             }

@@ -1,51 +1,42 @@
 package dev.isxander.controlify.gui.controllers;
 
 import dev.isxander.controlify.Controlify;
-import dev.isxander.controlify.bindings.ControlifyBindings;
 import dev.isxander.controlify.bindings.input.*;
 import dev.isxander.controlify.controller.*;
 import dev.isxander.controlify.controller.input.ControllerStateView;
 import dev.isxander.controlify.controller.input.HatState;
 import dev.isxander.controlify.controller.input.InputComponent;
+import dev.isxander.controlify.controller.input.Inputs;
+import dev.isxander.controlify.gui.options.ConfigScreen;
+import dev.isxander.controlify.gui.options.Option;
+import dev.isxander.controlify.gui.options.controller.WidgetControl;
 import dev.isxander.controlify.gui.screen.BindConsumerScreen;
-import dev.isxander.controlify.screenop.ComponentProcessor;
-import dev.isxander.controlify.screenop.ScreenProcessor;
-import dev.isxander.yacl3.api.Controller;
-import dev.isxander.yacl3.api.Option;
-import dev.isxander.yacl3.api.utils.Dimension;
-import dev.isxander.yacl3.gui.YACLScreen;
-import dev.isxander.yacl3.gui.controllers.ControllerWidget;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
-import org.lwjgl.glfw.GLFW;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
-public class BindController implements Controller<Input> {
-    private final Option<Input> option;
-    public final ControllerEntity controller;
+/** A row showing "Action: [button]"; pressing it waits for the next controller input and binds it. */
+public class BindController extends WidgetControl<Input, Button> {
+    public final @Nullable ControllerEntity controller;
     private boolean conflicting;
+    private boolean awaitingControllerInput;
 
-    public BindController(Option<Input> option, ControllerEntity controller) {
-        this.option = option;
+    public BindController(Option<Input> option, @Nullable ControllerEntity controller) {
+        super(option);
         this.controller = controller;
     }
 
-    @Override
-    public Option<Input> option() {
-        return this.option;
-    }
-
-    @Override
-    public Component formatValue() {
-        return Component.empty();
-    }
-
     public void setConflicting(boolean conflicting) {
+        if (this.conflicting == conflicting) return;
         this.conflicting = conflicting;
+        refresh();
     }
 
     public boolean getConflicting() {
@@ -53,116 +44,84 @@ public class BindController implements Controller<Input> {
     }
 
     @Override
-    public BindControllerElement provideWidget(YACLScreen yaclScreen, Dimension<Integer> dimension) {
-        return new BindControllerElement(this, yaclScreen, dimension);
+    public AbstractWidget createWidget(ConfigScreen screen, int width) {
+        Button button = track(Button.builder(message(), b -> openConsumerScreen())
+                .bounds(0, 0, width, 20)
+                .build());
+        refresh();
+        return button;
     }
 
-    public static class BindControllerElement extends ControllerWidget<BindController> implements ComponentProcessor {
-        public boolean awaitingControllerInput = false;
-        private final Component awaitingText = Component.translatable("controlify.gui.bind_input_awaiting").withStyle(ChatFormatting.ITALIC);
+    @Override
+    public void refresh() {
+        if (widget == null) return;
+        widget.setMessage(message());
+        updateCommon();
+        // binding a button needs the controller the screen was opened for
+        if (controller == null || controller.input().isEmpty()) widget.active = false;
+    }
 
-        public BindControllerElement(BindController control, YACLScreen screen, Dimension<Integer> dim) {
-            super(control, screen, dim);
+    private Component message() {
+        MutableComponent name = option.name().copy();
+        if (conflicting) name.withStyle(ChatFormatting.RED);
+
+        Component value;
+        if (awaitingControllerInput) {
+            value = Component.translatable("controlify.gui.bind_input_awaiting").withStyle(ChatFormatting.ITALIC);
+        } else {
+            value = formatInput(controller, option.pendingValue());
         }
+        return Component.empty().append(name).append(": ").append(value);
+    }
 
-        @Override
-        protected void drawValueText(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-            if (awaitingControllerInput) {
-                graphics.drawString(textRenderer, awaitingText, getDimension().xLimit() - textRenderer.width(awaitingText) - getXPadding(), (int)(getDimension().centerY() - textRenderer.lineHeight / 2f), 0xFFFFFF, true);
-            } else {
-                var bind = control.option().pendingValue();
-                if (EmptyInput.equals(bind)) return;
+    /** The glyphs for an input when the controller is known, otherwise its name. */
+    public static Component formatInput(@Nullable ControllerEntity controller, Input input) {
+        if (EmptyInput.equals(input)) return Component.literal("-").withStyle(ChatFormatting.GRAY);
+        if (controller == null) return Inputs.getInputComponentAnd(input.getRelevantInputs());
+        return Controlify.instance().inputFontMapper()
+                .getComponentFromBind(controller.info().type().namespace(), input);
+    }
 
-                Component text = Controlify.instance().inputFontMapper()
-                        .getComponentFromBind(control.controller.info().type().namespace(), bind);
-                int width = textRenderer.width(text);
+    private void openConsumerScreen() {
+        if (controller == null || controller.input().isEmpty() || widget == null) return;
+        awaitingControllerInput = true;
+        refresh();
+        Minecraft.getInstance().setScreen(new BindConsumerScreen(
+                this::getPressedBind,
+                option,
+                widget,
+                () -> {
+                    awaitingControllerInput = false;
+                    refresh();
+                },
+                Minecraft.getInstance().screen
+        ));
+    }
 
-                graphics.drawString(textRenderer, text, getDimension().xLimit() - width - 1, (int)(getDimension().centerY() - textRenderer.lineHeight / 2f + 1), -1, false);
+    public Optional<Input> getPressedBind() {
+        InputComponent input = controller.input().orElseThrow();
+        ControllerStateView state = input.stateNow();
+        ControllerStateView prevState = input.stateThen();
+
+        for (ResourceLocation button : state.getButtons()) {
+            if (state.isButtonDown(button) && !prevState.isButtonDown(button)) {
+                return Optional.of(new ButtonInput(button));
             }
         }
 
-        @Override
-        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-            if (isFocused() && keyCode == GLFW.GLFW_KEY_ENTER) {
-                openConsumerScreen();
-                return true;
+        for (ResourceLocation axis : state.getAxes()) {
+            if (state.getAxisState(axis) > 0.5f && prevState.getAxisState(axis) <= 0.5f) {
+                return Optional.of(new AxisInput(axis));
             }
-
-            return false;
         }
 
-        @Override
-        public boolean mouseClicked(double mouseX, double mouseY, int button) {
-            if (getDimension().isPointInside((int)mouseX, (int)mouseY)) {
-                openConsumerScreen();
-                return true;
+        for (ResourceLocation hat : state.getHats()) {
+            HatState hatState = state.getHatState(hat);
+            if (hatState != HatState.CENTERED && prevState.getHatState(hat) == HatState.CENTERED) {
+                return Optional.of(new HatInput(hat, hatState));
             }
-
-            return false;
         }
 
-        private void openConsumerScreen() {
-            awaitingControllerInput = true;
-            Minecraft.getInstance().setScreen(new BindConsumerScreen(this::getPressedBind, control.option(), this, Minecraft.getInstance().screen));
-        }
-
-        @Override
-        public boolean overrideControllerButtons(ScreenProcessor<?> screen, ControllerEntity controller) {
-            if (controller != control.controller) return true;
-
-            if (ControlifyBindings.GUI_PRESS.on(controller).justPressed()) {
-                openConsumerScreen();
-                return true;
-            }
-
-            return false;
-        }
-
-        @Override
-        protected int getHoveredControlWidth() {
-            return getUnhoveredControlWidth();
-        }
-
-        @Override
-        protected int getUnhoveredControlWidth() {
-            if (awaitingControllerInput)
-                return textRenderer.width(awaitingText);
-
-            Component text = Controlify.instance().inputFontMapper()
-                    .getComponentFromBind(control.controller.info().type().namespace(), control.option().pendingValue());
-            return textRenderer.width(text);
-        }
-
-        @Override
-        protected int getValueColor() {
-            return control.conflicting ? 0xFF5555 : super.getValueColor();
-        }
-
-        public Optional<Input> getPressedBind() {
-            InputComponent input = control.controller.input().orElseThrow();
-            ControllerStateView state = input.stateNow();
-            ControllerStateView prevState = input.stateThen();
-
-            for (ResourceLocation button : state.getButtons()) {
-                if (state.isButtonDown(button) && !prevState.isButtonDown(button)) {
-                    return Optional.of(new ButtonInput(button));
-                }
-            }
-
-            for (ResourceLocation axis : state.getAxes()) {
-                if (state.getAxisState(axis) > 0.5f && prevState.getAxisState(axis) <= 0.5f) {
-                    return Optional.of(new AxisInput(axis));
-                }
-            }
-
-            for (ResourceLocation hat : state.getHats()) {
-                HatState hatState = state.getHatState(hat);
-                if (hatState != HatState.CENTERED && prevState.getHatState(hat) == HatState.CENTERED) {
-                    return Optional.of(new HatInput(hat, hatState));
-                }
-            }
-
-            return Optional.empty();
-        }
+        return Optional.empty();
     }
 }

@@ -5,14 +5,13 @@ import dev.isxander.controlify.api.ControlifyApi;
 import dev.isxander.controlify.config.GlobalSettings;
 import dev.isxander.controlify.controller.ControllerEntity;
 import dev.isxander.controlify.driver.SDL3NativesManager;
-import dev.isxander.controlify.gui.controllers.FormattableStringController;
 import dev.isxander.controlify.reacharound.ReachAroundMode;
 import dev.isxander.controlify.server.ServerPolicies;
 import dev.isxander.controlify.server.ServerPolicy;
 import dev.isxander.controlify.utils.CUtil;
 import dev.isxander.controlify.utils.DebugDump;
-import dev.isxander.yacl3.api.*;
-import dev.isxander.yacl3.api.controller.*;
+import dev.isxander.controlify.gui.options.*;
+import dev.isxander.controlify.gui.options.controller.*;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -27,9 +26,10 @@ import java.util.concurrent.atomic.AtomicReference;
 public class GlobalSettingsScreenFactory {
     public static Screen createGlobalSettingsScreen(Screen parent) {
         var globalSettings = Controlify.instance().config().globalSettings();
-        AtomicReference<ListOption<String>> whitelist = new AtomicReference<>();
-        return YetAnotherConfigLib.createBuilder()
+        AtomicReference<ListOption> whitelist = new AtomicReference<>();
+        return ConfigScreenBuilder.create()
                 .title(Component.translatable("controlify.gui.global_settings.title"))
+                .save(() -> Controlify.instance().config().save())
                 .category(ConfigCategory.createBuilder()
                         .name(Component.translatable("controlify.gui.global_settings.title"))
                         .option(ButtonOption.createBuilder()
@@ -56,11 +56,8 @@ public class GlobalSettingsScreenFactory {
                                                 .text(Component.translatable("controlify.gui.custom_natives_path.tooltip.warning").withStyle(ChatFormatting.RED))
                                                 .build())
                                         .binding("", () -> globalSettings.customVibrationNativesPath, v -> globalSettings.customVibrationNativesPath = v)
-                                        .customController(opt -> new FormattableStringController(opt, s -> {
-                                            if (s.isEmpty())
-                                                return Component.translatable("controlify.gui.custom_natives_path.none");
-                                            return Component.literal(s);
-                                        }))
+                                        .controller(opt -> StringControllerBuilder.create(opt)
+                                                .hint(Component.translatable("controlify.gui.custom_natives_path.none")))
                                         .build())
                                 .build())
                         .group(OptionGroup.createBuilder()
@@ -68,7 +65,6 @@ public class GlobalSettingsScreenFactory {
                                 .option(Option.<ReachAroundMode>createBuilder()
                                         .name(Component.translatable("controlify.gui.reach_around"))
                                         .description(state -> OptionDescription.createBuilder()
-                                                .webpImage(screenshot("reach-around-placement.webp"))
                                                 .text(Component.translatable("controlify.gui.reach_around.tooltip"))
                                                 .text(Component.translatable("controlify.gui.reach_around.tooltip.parity").withStyle(ChatFormatting.GRAY))
                                                 .text(state == ReachAroundMode.EVERYWHERE ? Component.translatable("controlify.gui.reach_around.tooltip.warning").withStyle(ChatFormatting.RED) : Component.empty())
@@ -112,24 +108,25 @@ public class GlobalSettingsScreenFactory {
                                         .action((screen, button) -> {
                                             ServerData server = Minecraft.getInstance().getCurrentServer();
                                             if (server != null) {
-                                                whitelist.get().insertNewEntry().requestSet(server.ip);
+                                                whitelist.get().addEntry(server.ip);
                                             }
                                         })
                                         .available(Minecraft.getInstance().getCurrentServer() != null)
                                         .build())
                                 .build())
                         .group(Util.make(() -> {
-                            var list = ListOption.<String>createBuilder()
+                            var list = ListOption.createBuilder()
                                     .name(Component.translatable("controlify.gui.keyboard_movement_whitelist"))
                                     .description(OptionDescription.createBuilder()
                                             .text(Component.translatable("controlify.gui.keyboard_movement_whitelist.tooltip"))
                                             .build())
                                     .binding(GlobalSettings.DEFAULT.keyboardMovementWhitelist, () -> globalSettings.keyboardMovementWhitelist, v -> globalSettings.keyboardMovementWhitelist = v)
-                                    .controller(StringControllerBuilder::create)
-                                    .initial("Server IP here")
                                     .build();
                             whitelist.set(list);
-                            return list;
+                            return OptionGroup.createBuilder()
+                                    .name(Component.translatable("controlify.gui.keyboard_movement_whitelist"))
+                                    .option(list)
+                                    .build();
                         }))
                         .group(OptionGroup.createBuilder()
                                 .name(Component.translatable("controlify.gui.miscellaneous"))
@@ -188,7 +185,7 @@ public class GlobalSettingsScreenFactory {
                                         .build())
                                 .build())
                         .build())
-                .build().generateScreen(parent);
+                .generateScreen(parent);
     }
 
     private static ResourceLocation screenshot(String filename) {

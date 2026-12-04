@@ -15,7 +15,6 @@ import dev.isxander.controlify.controller.input.InputComponent;
 import dev.isxander.controlify.controller.input.Inputs;
 import dev.isxander.controlify.controller.rumble.RumbleComponent;
 import dev.isxander.controlify.gui.controllers.BindController;
-import dev.isxander.controlify.gui.controllers.Deadzone2DImageRenderer;
 import dev.isxander.controlify.gui.guide.InGameButtonGuide;
 import dev.isxander.controlify.rumble.BasicRumbleEffect;
 import dev.isxander.controlify.rumble.RumbleSource;
@@ -23,8 +22,8 @@ import dev.isxander.controlify.rumble.RumbleState;
 import dev.isxander.controlify.server.ServerPolicies;
 import dev.isxander.controlify.server.ServerPolicy;
 import dev.isxander.controlify.utils.CUtil;
-import dev.isxander.yacl3.api.*;
-import dev.isxander.yacl3.api.controller.*;
+import dev.isxander.controlify.gui.options.*;
+import dev.isxander.controlify.gui.options.controller.*;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -34,8 +33,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -56,15 +53,15 @@ public class ControllerConfigScreenFactory {
         var bindsCategory = makeBindsCategory(controller);
         var basicCategory = createBasicCategory(controller); // must be last for new options
 
-        var yacl = YetAnotherConfigLib.createBuilder()
+        var screen = ConfigScreenBuilder.create()
                 .title(Component.literal("Resin Controller"))
                 .category(basicCategory)
                 .category(advancedCategory)
                 .save(() -> Controlify.instance().config().save());
 
-        bindsCategory.ifPresent(yacl::category);
+        bindsCategory.ifPresent(screen::category);
 
-        return yacl.build().generateScreen(parent);
+        return screen.generateScreen(parent);
     }
 
     private ConfigCategory createBasicCategory(ControllerEntity controller) {
@@ -141,7 +138,6 @@ public class ControllerConfigScreenFactory {
                         .name(Component.translatable("controlify.gui.reduce_aiming_sensitivity"))
                         .description(OptionDescription.createBuilder()
                                 .text(Component.translatable("controlify.gui.reduce_aiming_sensitivity.tooltip"))
-                                .webpImage(screenshot("reduce-aim-sensitivity.webp"))
                                 .build())
                         .binding(def.reduceAimingSensitivity, () -> config.reduceAimingSensitivity, v -> config.reduceAimingSensitivity = v)
                         .controller(TickBoxControllerBuilder::create)
@@ -209,7 +205,6 @@ public class ControllerConfigScreenFactory {
                         .name(Component.translatable("controlify.gui.show_ingame_guide"))
                         .description(OptionDescription.createBuilder()
                                 .text(Component.translatable("controlify.gui.show_ingame_guide.tooltip"))
-                                .image(screenshot("ingame-button-guide.png"), 961, 306)
                                 .build())
                         .binding(def.showIngameGuide, () -> config.showIngameGuide, v -> config.showIngameGuide = v)
                         .controller(TickBoxControllerBuilder::create)
@@ -220,13 +215,12 @@ public class ControllerConfigScreenFactory {
                         .binding(def.ingameGuideBottom, () -> config.ingameGuideBottom, v -> config.ingameGuideBottom = v)
                         .controller(opt -> BooleanControllerBuilder.create(opt)
                                 .formatValue(v -> Component.translatable(v ? "controlify.gui.format.bottom" : "controlify.gui.format.top")))
-                        .flag(mc -> Controlify.instance().inGameButtonGuide().ifPresent(InGameButtonGuide::refreshLayout))
+                        .onApply(() -> Controlify.instance().inGameButtonGuide().ifPresent(InGameButtonGuide::refreshLayout))
                         .build())
                 .option(Option.<Boolean>createBuilder()
                         .name(Component.translatable("controlify.gui.show_screen_guide"))
                         .description(OptionDescription.createBuilder()
                                 .text(Component.translatable("controlify.gui.show_screen_guide.tooltip"))
-                                .webpImage(screenshot("screen-button-guide.webp"))
                                 .build())
                         .binding(def.showScreenGuides, () -> config.showScreenGuides, v -> config.showScreenGuides = v)
                         .controller(TickBoxControllerBuilder::create)
@@ -263,12 +257,10 @@ public class ControllerConfigScreenFactory {
             ResourceLocation groupName = deadzoneGroup.name();
             Component name = Component.translatable("controlify.deadzone_group." + groupName.getNamespace() + "." + groupName.getPath());
 
-            AtomicReference<Option<Float>> deadzoneRef = new AtomicReference<>();
             Option<Float> deadzoneOpt = Option.<Float>createBuilder()
                     .name(name)
                     .description(OptionDescription.createBuilder()
                             .text(Component.translatable("controlify.gui.axis_deadzone.tooltip", name))
-                            .customImage(CompletableFuture.completedFuture(deadzoneGroup.axes().size() == 4 ? Optional.of(new Deadzone2DImageRenderer(input, deadzoneGroup, deadzoneRef::get)) : Optional.empty()))
                             .build())
                     .binding(
                             def.deadzones.getOrDefault(groupName, 0f),
@@ -279,7 +271,6 @@ public class ControllerConfigScreenFactory {
                             .range(0f, 1f).step(0.02f)
                             .formatValue(percentFormatter))
                     .build();
-            deadzoneRef.set(deadzoneOpt);
             group.option(deadzoneOpt);
             deadzoneOpts.add(deadzoneOpt);
         }
@@ -350,7 +341,6 @@ public class ControllerConfigScreenFactory {
                         .description(OptionDescription.of(Component.translatable("controlify.gui.clear_mapping.tooltip")))
                         .action((screen, button) -> config.mapping = def.mapping)
                         .build())
-                .collapsed(true)
                 .build());
     }
 
@@ -445,7 +435,6 @@ public class ControllerConfigScreenFactory {
 
         Optional<GyroComponent> gyroOpt = controller.gyro();
         if (gyroOpt.isEmpty()) {
-            gyroGroup.collapsed(true);
             gyroGroup.option(LabelOption.create(Component.translatable("controlify.gui.group.gyro.no_gyro.tooltip").withStyle(ChatFormatting.RED)));
             return Optional.of(gyroGroup.build());
         }
@@ -582,7 +571,6 @@ public class ControllerConfigScreenFactory {
                         new RadialItems.BindingEditMode(controller),
                         screen
                 )))
-                .text(Component.translatable("controlify.gui.radial_menu.btn_text"))
                 .build();
         Option<?> radialBind = createBindingOpt(ControlifyBindings.RADIAL_MENU, controller)
                 .listener((opt, val) -> updateConflictingBinds(optionBinds))
