@@ -51,6 +51,15 @@ public final class GlyphAtlas {
         return PadType.values().length * CELL;
     }
 
+    /** Controller preview pieces, in the cursor row: a stick's base and its knob. */
+    public static int stickBaseU() {
+        return CELL;
+    }
+
+    public static int stickKnobU() {
+        return 2 * CELL;
+    }
+
     public static Canvas build() {
         Canvas c = new Canvas(WIDTH, HEIGHT);
         for (PadType t : PadType.values()) {
@@ -61,6 +70,13 @@ public final class GlyphAtlas {
         }
         c.origin(cursorU(), cursorV());
         drawCursor(c);
+        c.origin(stickBaseU(), cursorV());
+        fill(c, circle(16, 16, 15f), 0xFF1A1C21);
+        fill(c, ring(16, 16, 15f, 1.5f), 0xFF3A3F49);
+        fill(c, circle(16, 16, 1.5f), 0xFF3A3F49);
+        c.origin(stickKnobU(), cursorV());
+        fill(c, circle(16, 16, 14f), 0xFF0D1117);
+        fill(c, circle(16, 16, 12f), LIGHT);
         c.origin(0, 0);
         return c;
     }
@@ -260,8 +276,16 @@ public final class GlyphAtlas {
     }
 
     private static void drawCursor(Canvas c) {
-        float[] arrow = {4, 3, 4, 25, 9.5f, 19.5f, 13.5f, 28.5f, 17.5f, 26.5f, 13.5f, 18, 21, 18};
-        fill(c, polygon(grow(arrow, 1.6f)), 0xFF16181C);
+        float[] arrow = {4, 3, 4, 24, 9.2f, 19.2f, 12.8f, 27.2f, 16.6f, 25.4f, 13.2f, 17.6f, 20.2f, 17.6f};
+        // A soft shadow down and to the right, a dark outline, then the white arrow.
+        float[] shadow = new float[arrow.length];
+        for (int i = 0; i < arrow.length; i += 2) {
+            shadow[i] = arrow[i] + 1.6f;
+            shadow[i + 1] = arrow[i + 1] + 2f;
+        }
+        fill(c, polygon(grow(shadow, 2.4f)), 0x26000000);
+        fill(c, polygon(grow(shadow, 1.4f)), 0x30000000);
+        fill(c, polygon(grow(arrow, 1.5f)), 0xFF0D1117);
         fill(c, polygon(arrow), LIGHT);
     }
 

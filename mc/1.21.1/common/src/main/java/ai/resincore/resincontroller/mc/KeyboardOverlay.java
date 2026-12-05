@@ -8,6 +8,7 @@ import ai.resincore.resincontroller.core.input.Button;
 import ai.resincore.resincontroller.core.input.ButtonTracker;
 import ai.resincore.resincontroller.core.ui.Direction;
 import ai.resincore.resincontroller.core.ui.OnScreenKeyboard;
+import ai.resincore.resincontroller.core.ui.Theme;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -29,6 +30,10 @@ final class KeyboardOverlay {
     private boolean open;
     private Direction stickDirection;
     private float stickTimer;
+    /** The sliding highlight: where it is now, eased towards the selected key every frame. */
+    private float hx, hy, hw;
+    private boolean snap = true;
+    private long lastFrame;
 
     KeyboardOverlay(ResinControllerClient client) {
         this.client = client;
@@ -42,6 +47,7 @@ final class KeyboardOverlay {
         if (open) return;
         open = true;
         layout.reset();
+        snap = true;
         client.controllers.buttons().blockHeld();
     }
 
@@ -128,42 +134,82 @@ final class KeyboardOverlay {
     }
 
     void render(GuiGraphics g, Screen screen) {
+        long now = System.nanoTime();
+        float dt = lastFrame == 0L ? 0f : Math.min(0.1f, (now - lastFrame) / 1e9f);
+        lastFrame = now;
+
         Font font = client.mc.font;
         List<List<OnScreenKeyboard.Key>> rows = layout.rows();
         float units = layout.width();
-        int unit = (int) Math.max(12, Math.min(24, (screen.width - 24) / units));
+        int unit = (int) Math.max(12, Math.min(24, (screen.width - 32) / units));
         int keyH = Math.max(14, Math.min(20, unit - 2));
-        int panelW = (int) (units * unit) + 12, panelH = rows.size() * (keyH + 2) + 12 + 14;
+        int pad = 7, helpH = 16;
+        int panelW = Math.round(units * unit) - 2 + pad * 2, panelH = rows.size() * (keyH + 2) - 2 + pad * 2 + helpH;
         int px = (screen.width - panelW) / 2;
         // Keep the text being typed in view: the panel goes to whichever half the text field isn't in.
         EditBox field = ScreenInput.focusedEditBox(screen);
         boolean bottomField = field != null ? field.getY() > screen.height / 2 : screen instanceof ChatScreen;
-        int py = bottomField ? 8 : screen.height - panelH - 4;
+        int py = bottomField ? 8 : screen.height - panelH - 6;
 
-        g.fill(px, py, px + panelW, py + panelH, 0xE0101114);
-        g.renderOutline(px, py, panelW, panelH, 0xFF3A3E46);
+        Ui.panel(g, px, py, panelW, panelH);
+
+        // Keys, then the highlight sliding to the selected one, then the labels on top.
+        float tx = 0f, ty = 0f, tw = 0f;
         for (List<OnScreenKeyboard.Key> row : rows) {
             for (OnScreenKeyboard.Key k : row) {
-                int kx = px + 6 + Math.round(k.x * unit), ky = py + 6 + k.row * (keyH + 2);
+                int kx = px + pad + Math.round(k.x * unit), ky = py + pad + k.row * (keyH + 2);
                 int kw = Math.round(k.width * unit) - 2;
-                boolean sel = layout.isSelected(k);
-                boolean lit = (k.kind == OnScreenKeyboard.Kind.SHIFT && layout.shift())
-                        || (k.kind == OnScreenKeyboard.Kind.SYMBOLS && layout.symbols());
-                g.fill(kx, ky, kx + kw, ky + keyH, sel ? 0xFFE8E8E8 : lit ? 0xFF4A5A78 : 0xFF2A2D33);
-                String label = layout.label(k);
-                g.drawString(font, label, kx + (kw - font.width(label)) / 2, ky + (keyH - 8) / 2, sel ? 0xFF101114 : 0xFFE8E8E8, false);
+                boolean lit = lit(k);
+                Ui.round(g, kx, ky, kw, keyH, lit ? Theme.KEY_ON : k.kind == OnScreenKeyboard.Kind.CHAR ? Theme.KEY : Theme.KEY_SPECIAL);
+                if (layout.isSelected(k)) {
+                    tx = kx;
+                    ty = ky;
+                    tw = kw;
+                }
             }
         }
-        // What the other buttons do, under the keys.
-        int hy = py + panelH - 14, hx = px + 6;
+        if (snap) {
+            hx = tx;
+            hy = ty;
+            hw = tw;
+            snap = false;
+        } else {
+            hx = Theme.approach(hx, tx, dt, 28f);
+            hy = Theme.approach(hy, ty, dt, 28f);
+            hw = Theme.approach(hw, tw, dt, 28f);
+        }
+        Ui.round(g, Math.round(hx), Math.round(hy), Math.round(hw), keyH, Theme.ACCENT);
+        for (List<OnScreenKeyboard.Key> row : rows) {
+            for (OnScreenKeyboard.Key k : row) {
+                int kx = px + pad + Math.round(k.x * unit), ky = py + pad + k.row * (keyH + 2);
+                int kw = Math.round(k.width * unit) - 2;
+                String label = layout.label(k);
+                int color = layout.isSelected(k) ? Theme.ON_ACCENT : lit(k) ? Theme.ACCENT
+                        : k.kind == OnScreenKeyboard.Kind.CHAR ? Theme.TEXT : Theme.MUTED;
+                g.drawString(font, label, kx + (kw - font.width(label) + 1) / 2, ky + (keyH - 8) / 2 + 1, color, false);
+            }
+        }
+
+        // What the other buttons do, centred under the keys.
         Action[] help = {Action.KEY_BACKSPACE, Action.KEY_SPACE, Action.KEY_SHIFT, Action.KEY_SYMBOLS, Action.KEY_ENTER, Action.KEY_CLOSE};
+        int total = 0;
+        for (Action a : help) {
+            if (client.config.bindings.get(a) == null) continue;
+            total += 12 + font.width(Text.tr("resincontroller.hint." + a.id()).getString()) + 10;
+        }
+        int hx0 = px + (panelW - (total - 10)) / 2, hy0 = py + panelH - pad - 11;
         for (Action a : help) {
             Button b = client.config.bindings.get(a);
             if (b == null) continue;
-            client.glyphs.draw(g, b, hx, hy, 10);
+            client.glyphs.draw(g, b, hx0, hy0, 10);
             String label = Text.tr("resincontroller.hint." + a.id()).getString();
-            g.drawString(font, label, hx + 12, hy + 1, 0xFFB0B4BC, false);
-            hx += 12 + font.width(label) + 8;
+            g.drawString(font, label, hx0 + 12, hy0 + 1, Theme.MUTED, false);
+            hx0 += 12 + font.width(label) + 10;
         }
+    }
+
+    private boolean lit(OnScreenKeyboard.Key k) {
+        return (k.kind == OnScreenKeyboard.Kind.SHIFT && layout.shift())
+                || (k.kind == OnScreenKeyboard.Kind.SYMBOLS && layout.symbols());
     }
 }

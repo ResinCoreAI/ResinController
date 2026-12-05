@@ -4,8 +4,8 @@ plugins {
     id("net.fabricmc.fabric-loom-remap") version "1.19.7"
 }
 
-/** `-Presincontroller.mc=1.21.6` builds and runs against another version of the range, to test it. */
-val mc = providers.gradleProperty("resincontroller.mc").getOrElse("1.21.8")
+/** `-Presincontroller.mc.1.21.8=1.21.6` builds and runs this layer against another version of its range, to test it. */
+val mc = providers.gradleProperty("resincontroller.mc.1.21.8").getOrElse("1.21.8")
 /** Every Minecraft version this jar runs on, as the launcher reads them from the file name. */
 val mcList = "1.21.6-1.21.7-1.21.8"
 

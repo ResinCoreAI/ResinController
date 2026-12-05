@@ -4,20 +4,21 @@ package ai.resincore.resincontroller.mc;
 
 import ai.resincore.resincontroller.core.binding.Action;
 import ai.resincore.resincontroller.core.input.Button;
+import ai.resincore.resincontroller.core.ui.Theme;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.tabs.TabNavigationBar;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** A row of "glyph + what it does" hints in the bottom right corner of screens. */
+/** A pill of "glyph + what it does" hints in the bottom right corner of screens. */
 final class HintBar {
-    private static final int GLYPH = 11, GAP = 8;
+    private static final int GLYPH = 12, PAD = 5, GAP = 10, HEIGHT = 18, MARGIN = 6;
 
     private final ResinControllerClient client;
 
@@ -27,6 +28,7 @@ final class HintBar {
 
     void render(GuiGraphics g, Screen screen) {
         if (client.keyboard.isOpen()) return;
+        if (screen instanceof BindingsScreen && ((BindingsScreen) screen).listening()) return;
         List<Action> actions = new ArrayList<Action>();
         actions.add(Action.CLICK);
         if (screen instanceof AbstractContainerScreen) {
@@ -36,7 +38,6 @@ final class HintBar {
         if (screen instanceof CreativeModeInventoryScreen || hasTabs(screen)) actions.add(Action.TAB_NEXT);
         if (ScreenInput.focusedEditBox(screen) != null) actions.add(Action.KEYBOARD);
         if (screen.shouldCloseOnEsc()) actions.add(Action.BACK);
-        if (screen instanceof BindingsScreen && ((BindingsScreen) screen).listening()) return;
 
         Font font = client.mc.font;
         List<Button> buttons = new ArrayList<Button>();
@@ -48,18 +49,30 @@ final class HintBar {
             String label = Text.tr("resincontroller.hint." + a.id()).getString();
             buttons.add(b);
             labels.add(label);
-            width += GLYPH + 2 + font.width(label) + GAP;
+            width += GLYPH + 3 + font.width(label) + GAP;
         }
         if (buttons.isEmpty()) return;
-        width -= GAP;
-        int x = screen.width - width - 6, y = screen.height - GLYPH - 5;
-        g.fill(x - 4, y - 2, x + width + 4, y + GLYPH + 2, 0x90000000);
+        width = width - GAP + PAD * 2;
+        // Bottom right, unless a button is there: then top right.
+        int x = screen.width - width - MARGIN, y = screen.height - HEIGHT - MARGIN;
+        if (overlapsWidget(screen, x, y, width, HEIGHT)) y = MARGIN;
+        Ui.panel(g, x, y, width, HEIGHT);
+        int cx = x + PAD, gy = y + (HEIGHT - GLYPH) / 2;
         for (int i = 0; i < buttons.size(); i++) {
-            client.glyphs.draw(g, buttons.get(i), x, y, GLYPH);
-            x += GLYPH + 2;
-            g.drawString(font, labels.get(i), x, y + 2, 0xFFE8E8E8, false);
-            x += font.width(labels.get(i)) + GAP;
+            client.glyphs.draw(g, buttons.get(i), cx, gy, GLYPH);
+            cx += GLYPH + 3;
+            g.drawString(font, labels.get(i), cx, y + (HEIGHT - 8) / 2 + 1, Theme.TEXT, false);
+            cx += font.width(labels.get(i)) + GAP;
         }
+    }
+
+    private static boolean overlapsWidget(Screen screen, int x, int y, int w, int h) {
+        for (Object e : screen.children()) {
+            if (!(e instanceof AbstractWidget)) continue;
+            AbstractWidget wd = (AbstractWidget) e;
+            if (wd.visible && wd.getX() < x + w && wd.getX() + wd.getWidth() > x && wd.getY() < y + h && wd.getY() + wd.getHeight() > y) return true;
+        }
+        return false;
     }
 
     private static boolean hasTabs(Screen screen) {

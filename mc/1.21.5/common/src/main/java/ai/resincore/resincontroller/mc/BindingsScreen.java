@@ -127,7 +127,7 @@ public final class BindingsScreen extends Screen {
 
             @Override
             public void render(GuiGraphics g, int index, int top, int left, int w, int h, int mx, int my, boolean hover, float pt) {
-                g.drawCenteredString(font, text, left + w / 2, top + 7, 0xFFFFE08A);
+                g.drawCenteredString(font, text, left + w / 2, top + 7, ai.resincore.resincontroller.core.ui.Theme.ACCENT);
             }
 
             @Override
@@ -157,7 +157,7 @@ public final class BindingsScreen extends Screen {
                 ai.resincore.resincontroller.core.input.Button bound = bindings().get(action);
                 boolean conflict = !bindings().conflicts(action).isEmpty();
                 Component label = Text.tr("resincontroller.action." + action.id());
-                g.drawString(font, label, left, top + 6, conflict ? 0xFFFF6B6B : 0xFFFFFFFF, false);
+                g.drawString(font, label, left, top + 6, conflict ? ai.resincore.resincontroller.core.ui.Theme.BAD : ai.resincore.resincontroller.core.ui.Theme.TEXT, false);
 
                 change.setX(left + w - 164);
                 change.setY(top);

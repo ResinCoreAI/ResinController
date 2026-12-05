@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Puirkle
+package ai.resincore.resincontroller.mc;
+
+import ai.resincore.resincontroller.core.ModInfo;
+import ai.resincore.resincontroller.core.glyph.Canvas;
+import ai.resincore.resincontroller.core.glyph.GlyphAtlas;
+import ai.resincore.resincontroller.core.input.Button;
+import ai.resincore.resincontroller.core.input.PadType;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+
+/** Uploads the code-drawn glyph atlas once and draws button glyphs and the cursor from it. */
+public final class Glyphs {
+    private static final Identifier ATLAS = Identifier.fromNamespaceAndPath(ModInfo.MOD_ID, "dynamic/glyphs");
+
+    private final ResinControllerClient client;
+    private boolean uploaded;
+
+    Glyphs(ResinControllerClient client) {
+        this.client = client;
+    }
+
+    private void ensure() {
+        if (uploaded) return;
+        Canvas c = GlyphAtlas.build();
+        NativeImage image = new NativeImage(c.width, c.height, true);
+        for (int y = 0; y < c.height; y++) {
+            for (int x = 0; x < c.width; x++) {
+                image.setPixel(x, y, c.argb[y * c.width + x]); // ARGB since 1.21.2
+            }
+        }
+        // Smooth scaling: since 1.21.11 the filter comes from the texture's sampler.
+        DynamicTexture texture = new DynamicTexture(() -> "resincontroller glyphs", image) {
+            {
+                sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+            }
+        };
+        client.mc.getTextureManager().register(ATLAS, texture);
+        uploaded = true;
+    }
+
+    public void draw(GuiGraphicsExtractor g, Button b, float x, float y, float size) {
+        draw(g, b, client.padType(), x, y, size);
+    }
+
+    public void draw(GuiGraphicsExtractor g, Button b, PadType type, float x, float y, float size) {
+        cell(g, GlyphAtlas.u(b), GlyphAtlas.v(type), x, y, size);
+    }
+
+    /** The pointer, with its tip at (x, y). */
+    void drawCursor(GuiGraphicsExtractor g, float x, float y, float size) {
+        float scale = size / GlyphAtlas.CELL;
+        cell(g, GlyphAtlas.cursorU(), GlyphAtlas.cursorV(), x - 4f * scale, y - 3f * scale, size);
+    }
+
+    /** A stick for the controller preview: base centred on (cx, cy), knob pushed by (sx, sy) in -1..1. */
+    void drawStick(GuiGraphicsExtractor g, float cx, float cy, float size, float sx, float sy, boolean pressed) {
+        cell(g, GlyphAtlas.stickBaseU(), GlyphAtlas.cursorV(), cx - size / 2f, cy - size / 2f, size);
+        float knob = size * (pressed ? 0.42f : 0.5f);
+        float travel = (size - knob) / 2f * 0.85f;
+        cell(g, GlyphAtlas.stickKnobU(), GlyphAtlas.cursorV(), cx + sx * travel - knob / 2f, cy + sy * travel - knob / 2f, knob);
+    }
+
+    private void cell(GuiGraphicsExtractor g, int u, int v, float x, float y, float size) {
+        ensure();
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(size / GlyphAtlas.CELL, size / GlyphAtlas.CELL);
+        g.blit(RenderPipelines.GUI_TEXTURED, ATLAS, 0, 0, (float) u, (float) v, GlyphAtlas.CELL, GlyphAtlas.CELL, GlyphAtlas.WIDTH, GlyphAtlas.HEIGHT);
+        g.pose().popMatrix();
+    }
+}

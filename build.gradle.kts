@@ -3,7 +3,7 @@
 // Fabric Loom and Architectury Loom share class names, so each is declared (with its version) only in the
 // subprojects that use it, never here: sibling subprojects get separate plugin class loaders.
 plugins {
-    id("net.neoforged.moddev") version "2.0.140" apply false
+    id("net.neoforged.moddev") version "2.0.149" apply false
 }
 
 subprojects {

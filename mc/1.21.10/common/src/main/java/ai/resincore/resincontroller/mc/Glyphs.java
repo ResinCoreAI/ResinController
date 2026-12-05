@@ -1,4 +1,4 @@
-// SPDX-License-ResourceLocation: AGPL-3.0-only
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Puirkle
 package ai.resincore.resincontroller.mc;
 
@@ -51,6 +51,14 @@ public final class Glyphs {
     void drawCursor(GuiGraphics g, float x, float y, float size) {
         float scale = size / GlyphAtlas.CELL;
         cell(g, GlyphAtlas.cursorU(), GlyphAtlas.cursorV(), x - 4f * scale, y - 3f * scale, size);
+    }
+
+    /** A stick for the controller preview: base centred on (cx, cy), knob pushed by (sx, sy) in -1..1. */
+    void drawStick(GuiGraphics g, float cx, float cy, float size, float sx, float sy, boolean pressed) {
+        cell(g, GlyphAtlas.stickBaseU(), GlyphAtlas.cursorV(), cx - size / 2f, cy - size / 2f, size);
+        float knob = size * (pressed ? 0.42f : 0.5f);
+        float travel = (size - knob) / 2f * 0.85f;
+        cell(g, GlyphAtlas.stickKnobU(), GlyphAtlas.cursorV(), cx + sx * travel - knob / 2f, cy + sy * travel - knob / 2f, knob);
     }
 
     private void cell(GuiGraphics g, int u, int v, float x, float y, float size) {
