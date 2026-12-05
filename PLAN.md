@@ -35,6 +35,9 @@ core/                     Java 8, no dependencies. Everything that doesn't know 
 backend-glfw/             Java 8 against LWJGL 3 (compile-only; the game provides it at runtime).
                           Reads gamepads through glfwGetGamepadState, identifies them from the
                           GLFW/SDL GUID, rumbles XInput pads through the documented Windows API.
+backend-sdl/              Java 8 against LWJGL 3.4's SDL3 bindings, for Minecraft 26.3+, which
+                          ships SDL instead of GLFW. Opens pads with SDL_OpenGamepad and rumbles
+                          every pad SDL can (SDL_RumbleGamepad), not only XInput ones.
 mc/<version>/common/      Minecraft code for one era, Mojang names, no loader API: mixins and
                           the gameplay, screen, keyboard, HUD and settings-screen layers.
 mc/<version>/<loader>/    Thin layer: entrypoint, metadata, config-screen hook, packaging.
@@ -60,7 +63,8 @@ How a frame works (every version):
 
 | Minecraft | LWJGL | Gamepad backend |
 |-----------|-------|-----------------|
-| 1.13 and newer | LWJGL 3 (GLFW 3.3+) | `backend-glfw` |
+| 26.3 and newer | LWJGL 3.4 (SDL3, no GLFW) | `backend-sdl` (rumble built in) |
+| 1.13 - 26.2 | LWJGL 3 (GLFW 3.3+) | `backend-glfw` |
 | 1.7.10 - 1.12.2 | LWJGL 2 | `backend-lwjgl2` (phase 3): LWJGL 2's own `Controllers` API, or a relocated private copy of LWJGL 3 GLFW if that turns out cleaner |
 
 GLFW has no rumble API, so rumble is a separate backend: XInput on Windows (phase 1),
@@ -112,6 +116,12 @@ preprocessor (`//? if >=1.21.3`) can fold folders together later.
   **Controller** button in the pause menu's corner.
 - **Text without Fabric API**: Fabric Loader alone doesn't load mods' language files, so the English
   file is also read from the jar and used as the fallback; resource-pack translations still win.
+- **Look**: one shared theme (`core/ui/Theme`): flat, neutral dark panels with 2-px rounded corners,
+  a soft shadow and a single soft-blue accent. The on-screen keyboard has rounded keys, a highlight
+  that slides to the selected key and a help row with the pad's own glyphs; the settings screen opens
+  with a controller card (status dot, pad name and layout, live sticks, triggers and face buttons) and
+  groups options under "Playing" and "Menus"; the hint pill moves to the top right when it would
+  cover a widget.
 - **Controller mode**: switches on with the first stick or button input, off again as soon as the
   mouse or keyboard is used; connect/disconnect toasts.
 
@@ -140,7 +150,12 @@ preprocessor (`//? if >=1.21.3`) can fold folders together later.
    - [x] 1.21.4 Fabric and NeoForge: 22 of 22 checks pass on both. Changes from 1.21.1:
          `ClientInput` with the `Input` key record, `getToastManager()`, `blit` with a render type,
          `NativeImage.setPixel` in ARGB. The jar is named for 1.21.4 only until 1.21.2/1.21.3 are tested.
-   - [ ] 1.21.5, 1.21.6 - 1.21.8, 1.21.9 - 1.21.11, 26.x.
+   - [x] 1.21.5 (Fabric, NeoForge), 1.21.6 - 1.21.8 (layer `1.21.8`, Fabric also run on 1.21.6),
+         1.21.9 - 1.21.10 (layer `1.21.10`), 1.21.11, 26.1 (Java 25, unobfuscated, plain Loom),
+         26.2 (`mc.gui` accessors): 24 of 24 checks on Fabric and NeoForge.
+   - [x] 26.3: SDL3 instead of GLFW, new `backend-sdl`; renderer moved to `com.mojang.renderpearl`;
+         `MouseHandler.onMove` carries relative motion; key constants are SDL scancodes
+         (`InputConstants`). 24 of 24 checks on Fabric and NeoForge.
 3. Era C4 back to 1.20, era C3 (1.16 - 1.19.4), era C2 (1.13 - 1.15.2), Fabric and Forge.
 4. Build matrix: one entry per (loader, version list) in `versions.json`, one jar each, named as above.
 5. Depth: Linux and PlayStation rumble, updated SDL mappings shipped with the mod, radial menu for
@@ -160,7 +175,7 @@ Legacy Fabric and Ornithe for the versions Fabric itself doesn't reach.
 - `./gradlew :core:test` runs the core tests (bindings, snapping, keyboard, curves, glyphs).
   The glyph test writes `core/build/glyphs.png` so the icons can be looked at.
 - `./gradlew :mc-1.21.1-fabric:runClient -Presincontroller.test=true` (or `:mc-1.21.1-neoforge:runClient`)
-  runs the hands-free smoke test: hidden window, sound off, a scripted virtual pad creates a world,
+  runs the hands-free smoke test (24 checks): hidden window, sound off, a scripted virtual pad creates a superflat world,
   walks, looks, jumps, scrolls the hotbar, opens the inventory, snaps to slots, switches creative
   tabs, types in chat with the on-screen keyboard, opens the settings and rebinding screens, then
   quits. Every check logs PASS/FAIL; screenshots land in `run/screenshots/resincontroller-*.png`.
@@ -173,8 +188,11 @@ Legacy Fabric and Ornithe for the versions Fabric itself doesn't reach.
 - Quilt: `./gradlew :mc-1.21.1-fabric:runClient -Presincontroller.test=true -Presincontroller.quilt=true`
   runs the same test on Quilt Loader (run folder `run-quilt`). Loom doesn't read Quilt's installer file,
   so the build lists Quilt's libraries and passes Quilt's own `loader.*` dev properties itself.
-- The test world is a new random world each run, so the walk check passes on either the distance
-  walked or the movement input the stick produced.
+- The test world is superflat, so the walk check needs both distance walked and full stick input.
+- `-Presincontroller.mc.<layer>=<version>` runs one layer against another version of its range
+  (for example `-Presincontroller.mc.1.21.8=1.21.6`).
+- NeoForge 26.x (FML 11) resolves the real path, so `subst` no longer hides the `!`: run those from a
+  copy of the repository on a path without `!`.
 
 ## Open questions
 

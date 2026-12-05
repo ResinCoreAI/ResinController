@@ -17,6 +17,7 @@ rootProject.name = "resincontroller"
 // Loader- and version-independent code, Java 8 bytecode so the legacy layers can reuse it.
 include("core")
 include("backend-glfw")
+include("backend-sdl")
 
 // One folder per Minecraft version: common/ holds the Mojang-named code shared by its loaders,
 // each loader folder is a thin layer around it.
@@ -43,3 +44,5 @@ target("26.1", "fabric")
 target("26.1", "neoforge")
 target("26.2", "fabric")
 target("26.2", "neoforge")
+target("26.3", "fabric")
+target("26.3", "neoforge")

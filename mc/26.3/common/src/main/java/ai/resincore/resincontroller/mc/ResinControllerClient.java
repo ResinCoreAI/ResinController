@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Puirkle
+package ai.resincore.resincontroller.mc;
+
+import ai.resincore.resincontroller.core.Log;
+import ai.resincore.resincontroller.core.ModInfo;
+import ai.resincore.resincontroller.core.binding.Context;
+import ai.resincore.resincontroller.core.config.Config;
+import ai.resincore.resincontroller.core.input.Axis;
+import ai.resincore.resincontroller.core.input.Controllers;
+import ai.resincore.resincontroller.core.input.GamepadState;
+import ai.resincore.resincontroller.core.input.PadInfo;
+import ai.resincore.resincontroller.core.input.PadType;
+import ai.resincore.resincontroller.core.input.StickMath;
+import ai.resincore.resincontroller.sdl.SdlBackend;
+import com.mojang.logging.LogUtils;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.sdl.SDLMouse;
+import org.slf4j.Logger;
+
+import java.nio.file.Path;
+
+/**
+ * The mod on the client. Created on the first frame (so it needs nothing from the loader), then driven by mixins:
+ * {@link #frame()} at the start of every frame, {@link #tick()} every client tick, {@link #render} on top of screens.
+ */
+public final class ResinControllerClient {
+    private static ResinControllerClient instance;
+
+    final Minecraft mc = Minecraft.getInstance();
+    private final Path configFile;
+    public final Config config;
+    public final Controllers controllers;
+    final GameInput game = new GameInput(this);
+    final ScreenInput screens = new ScreenInput(this);
+    final KeyboardOverlay keyboard = new KeyboardOverlay(this);
+    final Glyphs glyphs = new Glyphs(this);
+    final HintBar hints = new HintBar(this);
+    private final TestDriver test;
+
+    /** Shaped readings of the movement and camera sticks for this frame (after swap, deadzone and curve). */
+    final float[] move = new float[2], look = new float[2];
+    private boolean controllerMode;
+    private long lastFrame;
+    private Screen lastScreen;
+    private Context lastContext = Context.GAME;
+    private boolean cursorHidden;
+    private static final SystemToast.SystemToastId TOAST = new SystemToast.SystemToastId(3000L);
+
+    private ResinControllerClient() {
+        final Logger logger = LogUtils.getLogger();
+        Log.use(new Log.Sink() {
+            @Override
+            public void info(String message) {
+                logger.info("[{}] {}", ModInfo.NAME, message);
+            }
+
+            @Override
+            public void warn(String message, Throwable error) {
+                logger.warn("[{}] {}", ModInfo.NAME, message, error);
+            }
+        });
+        Path configDir = mc.gameDirectory.toPath().resolve("config");
+        configFile = configDir.resolve(ModInfo.MOD_ID + ".properties");
+        config = Config.load(configFile);
+        // 26.3 ships SDL3 instead of GLFW: gamepads (and rumble on every pad SDL supports) come from SDL.
+        SdlBackend sdl = new SdlBackend();
+        sdl.loadMappings(configDir.resolve(ModInfo.MOD_ID + "-mappings.txt"));
+        controllers = new Controllers(sdl);
+        controllers.addListener(new Controllers.Listener() {
+            @Override
+            public void connected(PadInfo pad) {
+                Log.info("Gamepad connected: " + pad);
+                SystemToast.addOrUpdate(mc.gui.toastManager(), TOAST, Text.tr("resincontroller.toast.connected"),
+                        Component.literal(pad.name));
+            }
+
+            @Override
+            public void disconnected(PadInfo pad) {
+                Log.info("Gamepad disconnected: " + pad);
+                SystemToast.addOrUpdate(mc.gui.toastManager(), TOAST, Text.tr("resincontroller.toast.disconnected"),
+                        Component.literal(pad.name));
+                if (controllers.pads().size() <= 1) setControllerMode(false);
+            }
+        });
+        test = TestDriver.enabled() ? new TestDriver(this) : null;
+        Log.info("Ready, gamepads through " + controllers.backend().name());
+    }
+
+    public static ResinControllerClient get() {
+        if (instance == null) instance = new ResinControllerClient();
+        return instance;
+    }
+
+    /** The client if it has started, else null (mixins that may run before the first frame use this). */
+    public static ResinControllerClient getIfReady() {
+        return instance;
+    }
+
+    public void saveConfig() {
+        config.save(configFile);
+    }
+
+    public boolean controllerMode() {
+        return controllerMode;
+    }
+
+    void setControllerMode(boolean on) {
+        if (controllerMode == on) return;
+        controllerMode = on;
+        if (!on) {
+            game.releaseAll();
+            keyboard.close();
+        } else if (mc.gui.screen() != null) {
+            screens.onOpen(mc.gui.screen());
+        }
+    }
+
+    /** The player touched the mouse or keyboard. */
+    public void onMouseOrKeyboard() {
+        setControllerMode(false);
+    }
+
+    /** Glyph family to draw: the setting, or the family of the pad in use. */
+    public PadType padType() {
+        PadInfo p = controllers.active();
+        return config.glyphs.resolve(p != null ? p.type : null);
+    }
+
+    public Context context() {
+        if (mc.gui.screen() == null) return Context.GAME;
+        return keyboard.isOpen() ? Context.KEYBOARD : Context.SCREEN;
+    }
+
+    /** Start of a frame, before the game's ticks and rendering. */
+    public void frame() {
+        long now = System.nanoTime();
+        float dt = lastFrame == 0L ? 0f : Math.min((now - lastFrame) / 1e9f, 0.1f);
+        lastFrame = now;
+        if (test != null) test.beforeFrame();
+
+        controllers.update(now, config.triggerThreshold, 0.35f);
+        if (controllers.hadInput()) setControllerMode(true);
+
+        GamepadState s = controllers.state();
+        float lx = s.axis(Axis.LEFT_X), ly = s.axis(Axis.LEFT_Y), rx = s.axis(Axis.RIGHT_X), ry = s.axis(Axis.RIGHT_Y);
+        if (config.swapSticks) {
+            StickMath.shape(rx, ry, config.deadzone, 1f, move);
+            StickMath.shape(lx, ly, config.deadzone, config.lookCurve, look);
+        } else {
+            StickMath.shape(lx, ly, config.deadzone, 1f, move);
+            StickMath.shape(rx, ry, config.deadzone, config.lookCurve, look);
+        }
+
+        Screen screen = mc.gui.screen();
+        if (screen != lastScreen) {
+            keyboard.onScreenChanged(screen);
+            if (screen != null) screens.onOpen(screen);
+            lastScreen = screen;
+        }
+        Context ctx = context();
+        if (ctx != lastContext) {
+            // The press that opened or closed something must not act again in the new context.
+            game.releaseAll();
+            screens.releaseAll();
+            controllers.buttons().blockHeld();
+            lastContext = ctx;
+        }
+        if (mc.gui.overlay() == null && controllerMode) {
+            switch (ctx) {
+                case GAME:
+                    game.frame(dt);
+                    break;
+                case SCREEN:
+                    if (!(screen instanceof BindingsScreen) || !((BindingsScreen) screen).capture(controllers.buttons())) {
+                        screens.frame(screen, dt);
+                    }
+                    break;
+                case KEYBOARD:
+                    keyboard.frame(screen, dt);
+                    break;
+                default:
+                    break;
+            }
+        }
+        updateCursor(screen);
+    }
+
+    /** End of a frame, after it was drawn. */
+    public void afterFrame() {
+        if (test != null) test.afterFrame();
+    }
+
+    public void tick() {
+        game.tick();
+        if (test != null) test.tick();
+    }
+
+    /** The OS pointer is hidden while the controller drives our own cursor. */
+    private void updateCursor(Screen screen) {
+        boolean want = controllerMode && screen != null && !mc.mouseHandler.isMouseGrabbed();
+        if (mc.mouseHandler.isMouseGrabbed()) {
+            cursorHidden = false;
+            return;
+        }
+        if (want && SDLMouse.SDL_CursorVisible()) {
+            SDLMouse.SDL_HideCursor();
+            cursorHidden = true;
+        } else if (!want && cursorHidden) {
+            SDLMouse.SDL_ShowCursor();
+            cursorHidden = false;
+        }
+    }
+
+    /** Drawn after a screen and its tooltips: cursor, hint bar and keyboard. */
+    public void render(GuiGraphicsExtractor g, Screen screen) {
+        if (!controllerMode || mc.gui.overlay() != null) return;
+        // Since 1.21.6 the GUI is drawn in layers ("strata"); a new one goes over the screen and its tooltip.
+        g.nextStratum();
+        if (keyboard.isOpen()) keyboard.render(g, screen);
+        if (config.hints) hints.render(g, screen);
+        if (!keyboard.isOpen()) screens.renderCursor(g);
+    }
+
+    /** From the end of KeyboardInput.tick: adds the movement stick to the player's input. */
+    public void applyMovement(net.minecraft.client.player.ClientInput input) {
+        game.applyMovement(input);
+    }
+
+    TestDriver test() {
+        return test;
+    }
+}
