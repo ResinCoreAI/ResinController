@@ -123,6 +123,7 @@ final class TestDriver {
         check("RB switches world creation tab", () -> !savedObject.equals(tabIndex()));
         tap(Button.LEFT_BUMPER);
         shot("1-create-world");
+        run(this::chooseSuperflat);
         run(() -> ((ai.resincore.resincontroller.mc.mixin.CreateWorldScreenInvoker) mc.screen).resincontroller$onCreate());
         waitFor("in the world", 2400, () -> mc.player != null && mc.level != null && mc.screen == null);
         wait(80);
@@ -135,11 +136,11 @@ final class TestDriver {
             if (t > 2) walkImpulse = Math.max(walkImpulse, mc.player.input.forwardImpulse);
             return t >= 30;
         });
-        // A fresh random world can put a wall or water in the way, so the input counts as much as the distance.
+        // The test world is superflat, so nothing is in the way.
         check("left stick walks", () -> {
             double moved = mc.player.position().distanceTo(savedPos);
             Log.info("Walked " + String.format(java.util.Locale.ROOT, "%.2f", moved) + " blocks, forward input " + walkImpulse);
-            return moved > 2.0 || walkImpulse > 0.9f;
+            return moved > 2.0 && walkImpulse > 0.9f;
         });
         // Camera: right stick right.
         run(() -> savedYaw = mc.player.getYRot());
@@ -254,6 +255,22 @@ final class TestDriver {
     }
 
     private float walkImpulse;
+
+    /** A superflat test world: flat ground to walk on, and quick to generate. */
+    private void chooseSuperflat() {
+        net.minecraft.client.gui.screens.worldselection.WorldCreationUiState ui =
+                ((net.minecraft.client.gui.screens.worldselection.CreateWorldScreen) mc.screen).getUiState();
+        java.util.List<net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.WorldTypeEntry> types =
+                new java.util.ArrayList<>(ui.getNormalPresetList());
+        types.addAll(ui.getAltPresetList());
+        for (net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.WorldTypeEntry t : types) {
+            if (t.preset() != null && t.preset().is(net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT)) {
+                ui.setWorldType(t);
+                return;
+            }
+        }
+        Log.warn("Test: no superflat preset found");
+    }
 
     private void wait(final int n) {
         steps.add(t -> t >= n);
