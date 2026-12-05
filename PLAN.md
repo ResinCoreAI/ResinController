@@ -108,22 +108,25 @@ preprocessor (`//? if >=1.21.3`) can fold folders together later.
   the controller itself; conflicts are shown.
 - **Glyphs**: Xbox, PlayStation, Nintendo and generic styles, detected from the pad (vendor id in
   the GUID) or chosen in settings. Drawn in code, so there are no image assets to license.
-- **Settings screen**: from Mod Menu (Fabric), the mods list (NeoForge/Forge), or the View/Select
-  button on the pause screen.
+- **Settings screen**: from Mod Menu (Fabric), the mods list (NeoForge/Forge), or the
+  **Controller** button in the pause menu's corner.
+- **Text without Fabric API**: Fabric Loader alone doesn't load mods' language files, so the English
+  file is also read from the jar and used as the fallback; resource-pack translations still win.
 - **Controller mode**: switches on with the first stick or button input, off again as soon as the
   mouse or keyboard is used; connect/disconnect toasts.
 
 ## Phases
 
 ### Phase 1 - core + first targets (this milestone)
-- [ ] Fresh repository, AGPL license, plan, single Gradle build.
-- [ ] Core: gamepad model, deadzones, bindings, config, controller types, snap navigation,
+- [x] Fresh repository, AGPL license, plan, single Gradle build.
+- [x] Core: gamepad model, deadzones, bindings, config, controller types, snap navigation,
       cursor, on-screen keyboard, glyphs, rumble effects; unit tests.
-- [ ] GLFW backend, XInput rumble.
-- [ ] Minecraft 1.21.1 common layer (era C4): gameplay, screens, keyboard, hints, settings and
+- [x] GLFW backend, XInput rumble.
+- [x] Minecraft 1.21.1 common layer (era C4): gameplay, screens, keyboard, hints, settings and
       rebinding screens.
-- [ ] Fabric and NeoForge 1.21.1 layers.
-- [ ] Tested in a real muted 1.21.1 game (Fabric and NeoForge) with a scripted virtual pad.
+- [x] Fabric and NeoForge 1.21.1 layers.
+- [x] Tested in a real muted 1.21.1 game (Fabric and NeoForge) with a scripted virtual pad:
+      22 of 22 checks pass on both.
 - [ ] Tested with a physical controller (none on the dev PC).
 
 ### Phase 2 - widen the range of versions
@@ -152,3 +155,19 @@ Legacy Fabric and Ornithe for the versions Fabric itself doesn't reach.
   walks, looks, jumps, scrolls the hotbar, opens the inventory, snaps to slots, switches creative
   tabs, types in chat with the on-screen keyboard, opens the settings and rebinding screens, then
   quits. Every check logs PASS/FAIL; screenshots land in `run/screenshots/resincontroller-*.png`.
+  The run folders need an `options.txt` with `soundCategory_master:0.0`, `pauseOnLostFocus:false`
+  and `onboardAccessibility:false` (sound off, no pause, no first-launch screen).
+- NeoForge dev runs fail when the project path contains `!` (it is the jar-URL separator), as
+  `D:\!CodingD` does: map the folder to a drive letter first (`subst R: <repo>`, run from `R:\`,
+  `subst R: /D` afterwards). NeoForge test runs also need `run/config/fml.toml` with
+  `earlyWindowControl = false` so the window can stay hidden.
+
+## Open questions
+
+- **Mod id**: `resincontroller` is provisional; renaming touches `ModInfo.MOD_ID`, the metadata
+  files, the mixin config name, the asset folder and the translation keys.
+- **Release version and repository**: the new history replaces ResinCoreAI/ResinController only
+  when the owner says so. Version numbers must not look like Minecraft versions to the launcher
+  (`0.1.0`, `2.0.0` are fine; `1.20.0` is not).
+- **Launcher**: once this mod is released, ResinCraft's `resinNeeds()` no longer has to add Fabric
+  API or Framework for Resin Controller builds.
