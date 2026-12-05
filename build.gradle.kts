@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Puirkle
+// Fabric Loom and Architectury Loom share class names, so each is declared (with its version) only in the
+// subprojects that use it, never here: sibling subprojects get separate plugin class loaders.
 plugins {
-    id("net.fabricmc.fabric-loom-remap") version "1.19.7" apply false
     id("net.neoforged.moddev") version "2.0.140" apply false
 }
 

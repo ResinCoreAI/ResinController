@@ -129,8 +129,18 @@ final class TestDriver {
 
         // Walking: left stick forward.
         run(() -> savedPos = mc.player.position());
-        hold(Axis.LEFT_Y, -1f, 30);
-        check("left stick walks", () -> mc.player.position().distanceTo(savedPos) > 2.0);
+        run(() -> walkImpulse = 0f);
+        steps.add(t -> {
+            pad.state.setAxis(Axis.LEFT_Y, t >= 30 ? 0f : -1f);
+            if (t > 2) walkImpulse = Math.max(walkImpulse, mc.player.input.forwardImpulse);
+            return t >= 30;
+        });
+        // A fresh random world can put a wall or water in the way, so the input counts as much as the distance.
+        check("left stick walks", () -> {
+            double moved = mc.player.position().distanceTo(savedPos);
+            Log.info("Walked " + String.format(java.util.Locale.ROOT, "%.2f", moved) + " blocks, forward input " + walkImpulse);
+            return moved > 2.0 || walkImpulse > 0.9f;
+        });
         // Camera: right stick right.
         run(() -> savedYaw = mc.player.getYRot());
         hold(Axis.RIGHT_X, 1f, 10);
@@ -242,6 +252,8 @@ final class TestDriver {
             return true;
         });
     }
+
+    private float walkImpulse;
 
     private void wait(final int n) {
         steps.add(t -> t >= n);

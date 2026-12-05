@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Puirkle
 plugins {
-    id("net.fabricmc.fabric-loom-remap")
+    id("net.fabricmc.fabric-loom-remap") version "1.19.7"
 }
 
 val mc = "1.21.1"
@@ -9,6 +9,9 @@ val mc = "1.21.1"
 val mcList = "1.21-1.21.1"
 
 base { archivesName = "ResinController" }
+
+/** `-Presincontroller.quilt=true` runs the game on Quilt Loader instead, to check that the Fabric jar works there too. */
+val quilt = providers.gradleProperty("resincontroller.quilt").isPresent
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -30,7 +33,17 @@ loom {
     runs {
         named("client") {
             ideConfigGenerated(false)
-            runDir = "run"
+            runDir = if (quilt) "run-quilt" else "run"
+            if (quilt) {
+                // Loom only sets Fabric's dev properties; Quilt reads its own names.
+                val loomCache = rootProject.file(".gradle/loom-cache/projects/${project.name}")
+                vmArg("-Dloader.development=true")
+                vmArg("-Dloader.defaultMixinRemapType=mixin")
+                vmArg("-Dloader.remapClasspathFile=${loomCache.resolve("remapClasspath.txt")}")
+                // The compiled classes and the resources are one mod.
+                val out = layout.buildDirectory.get().asFile
+                vmArg("-Dloader.classPathGroups=${out.resolve("classes/java/main")}${File.pathSeparator}${out.resolve("resources/main")}")
+            }
             if (providers.gradleProperty("resincontroller.test").isPresent) {
                 vmArg("-Dresincontroller.test=true")
             }
@@ -43,6 +56,7 @@ loom {
 repositories {
     maven("https://maven.parchmentmc.org") { name = "ParchmentMC" }
     maven("https://maven.terraformersmc.com/releases/") { name = "TerraformersMC" }
+    if (quilt) maven("https://maven.quiltmc.org/repository/release/") { name = "Quilt" }
 }
 
 dependencies {
@@ -51,7 +65,19 @@ dependencies {
         officialMojangMappings()
         parchment("org.parchmentmc.data:parchment-$mc:2024.11.17@zip")
     })
-    modImplementation("net.fabricmc:fabric-loader:0.16.14")
+    if (quilt) {
+        modImplementation("org.quiltmc:quilt-loader:0.30.2")
+        // Loom doesn't read Quilt's installer file, so its libraries (from quilt_installer.json) are listed here.
+        compileOnly("net.fabricmc:sponge-mixin:0.17.4+mixin.0.8.7")
+        for (lib in listOf(
+            "net.fabricmc:sponge-mixin:0.17.4+mixin.0.8.7", "org.quiltmc:quilt-json5:1.0.4+final",
+            "org.ow2.asm:asm:9.10.1", "org.ow2.asm:asm-analysis:9.10.1", "org.ow2.asm:asm-commons:9.10.1",
+            "org.ow2.asm:asm-tree:9.10.1", "org.ow2.asm:asm-util:9.10.1", "org.quiltmc:quilt-config:1.3.3",
+            "io.github.llamalad7:mixinextras-fabric:0.5.5",
+        )) runtimeOnly(lib)
+    } else {
+        modImplementation("net.fabricmc:fabric-loader:0.16.14")
+    }
     // Optional: the settings button in Mod Menu. Not needed to run.
     modCompileOnly("com.terraformersmc:modmenu:11.0.3") { isTransitive = false }
 }

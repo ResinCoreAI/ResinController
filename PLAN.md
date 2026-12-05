@@ -131,7 +131,16 @@ preprocessor (`//? if >=1.21.3`) can fold folders together later.
 
 ### Phase 2 - widen the range of versions
 1. Forge 1.21.1 and a Quilt check of the Fabric jar.
+   - [x] Forge 1.21.1 layer (Architectury Loom, Forge 52): the jar builds.
+   - [ ] Forge 1.21.1 tested in a game. The Forge dev runtime doesn't start under Architectury Loom
+         (duplicate `net.minecraftforge.forge` module, then a hang in Forge's tool step); test the
+         built jar in a normal Forge install instead.
+   - [x] Quilt: the 1.21.1 Fabric jar runs on Quilt Loader 0.30.2, 22 of 22 checks pass.
 2. Era C5 and C6 (1.21.2 up to the newest 26.x) for Fabric and NeoForge, Forge where it exists.
+   - [x] 1.21.4 Fabric and NeoForge: 22 of 22 checks pass on both. Changes from 1.21.1:
+         `ClientInput` with the `Input` key record, `getToastManager()`, `blit` with a render type,
+         `NativeImage.setPixel` in ARGB. The jar is named for 1.21.4 only until 1.21.2/1.21.3 are tested.
+   - [ ] 1.21.5, 1.21.6 - 1.21.8, 1.21.9 - 1.21.11, 26.x.
 3. Era C4 back to 1.20, era C3 (1.16 - 1.19.4), era C2 (1.13 - 1.15.2), Fabric and Forge.
 4. Build matrix: one entry per (loader, version list) in `versions.json`, one jar each, named as above.
 5. Depth: Linux and PlayStation rumble, updated SDL mappings shipped with the mod, radial menu for
@@ -161,6 +170,11 @@ Legacy Fabric and Ornithe for the versions Fabric itself doesn't reach.
   `D:\!CodingD` does: map the folder to a drive letter first (`subst R: <repo>`, run from `R:\`,
   `subst R: /D` afterwards). NeoForge test runs also need `run/config/fml.toml` with
   `earlyWindowControl = false` so the window can stay hidden.
+- Quilt: `./gradlew :mc-1.21.1-fabric:runClient -Presincontroller.test=true -Presincontroller.quilt=true`
+  runs the same test on Quilt Loader (run folder `run-quilt`). Loom doesn't read Quilt's installer file,
+  so the build lists Quilt's libraries and passes Quilt's own `loader.*` dev properties itself.
+- The test world is a new random world each run, so the walk check passes on either the distance
+  walked or the movement input the stick produced.
 
 ## Open questions
 

@@ -5,6 +5,8 @@ pluginManagement {
         maven("https://maven.fabricmc.net/") { name = "Fabric" }
         maven("https://maven.neoforged.net/releases/") { name = "NeoForged" }
         maven("https://maven.parchmentmc.org") { name = "ParchmentMC" }
+        maven("https://maven.architectury.dev/") { name = "Architectury" }
+        maven("https://maven.minecraftforge.net/") { name = "Forge" }
         gradlePluginPortal()
         mavenCentral()
     }
@@ -26,3 +28,6 @@ fun target(mc: String, loader: String) {
 
 target("1.21.1", "fabric")
 target("1.21.1", "neoforge")
+target("1.21.1", "forge")
+target("1.21.4", "fabric")
+target("1.21.4", "neoforge")

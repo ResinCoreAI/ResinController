@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "resincontroller",
+  "version": "${version}",
+  "name": "Resin Controller",
+  "description": "Play Minecraft with a gamepad: movement, camera, menus with a cursor and snapping, on-screen keyboard, rumble, rebindable buttons and button glyphs. Client side only.",
+  "authors": ["Puirkle"],
+  "contact": {
+    "sources": "https://github.com/ResinCoreAI/ResinController",
+    "issues": "https://github.com/ResinCoreAI/ResinController/issues"
+  },
+  "license": "AGPL-3.0-only",
+  "icon": "assets/resincontroller/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["ai.resincore.resincontroller.fabric.ResinControllerFabric"],
+    "modmenu": ["ai.resincore.resincontroller.fabric.ModMenuEntry"]
+  },
+  "mixins": [
+    { "config": "resincontroller.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21"
+  }
+}
