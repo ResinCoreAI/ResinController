@@ -107,6 +107,9 @@ preprocessor (`//? if >=1.21.3`) can fold folders together later.
   tab bars), scrolling with the right stick, hint bar with the pad's glyphs.
 - **On-screen keyboard**: opens for chat, signs, books and focused text fields; letters, numbers,
   symbols, shift, space, backspace, enter, caret movement.
+- **Quick move** (shift-click) works on every version: up to 1.21.8 container screens read the
+  physical shift key through `InputConstants.isKeyDown`, so a mixin there reports shift as held while
+  the controller sends a quick-move click; from 1.21.9 shift travels in the click's modifiers.
 - **Rumble**: on damage, scaled by how much health was lost; strength setting.
 - **Rebinding**: every action in every context can be moved to any button or trigger, in game, with
   the controller itself; conflicts are shown.
@@ -142,9 +145,10 @@ preprocessor (`//? if >=1.21.3`) can fold folders together later.
 ### Phase 2 - widen the range of versions
 1. Forge 1.21.1 and a Quilt check of the Fabric jar.
    - [x] Forge 1.21.1 layer (Architectury Loom, Forge 52): the jar builds.
-   - [ ] Forge 1.21.1 tested in a game. The Forge dev runtime doesn't start under Architectury Loom
-         (duplicate `net.minecraftforge.forge` module, then a hang in Forge's tool step); test the
-         built jar in a normal Forge install instead.
+   - [x] Forge 1.21.1 tested in a game: the Forge dev runtime doesn't start under Architectury Loom
+         (duplicate `net.minecraftforge.forge` module, then a hang in Forge's tool step), so the built
+         jar was run in a normal Forge 52.1.20 install (official installer, `--installClient`) with
+         the test flag: 24 of 24 checks. Forge needs a `pack.mcmeta` in the jar (NeoForge doesn't).
    - [x] Quilt: the 1.21.1 Fabric jar runs on Quilt Loader 0.30.2, 22 of 22 checks pass.
 2. Era C5 and C6 (1.21.2 up to the newest 26.x) for Fabric and NeoForge, Forge where it exists.
    - [x] 1.21.4 Fabric and NeoForge: 22 of 22 checks pass on both. Changes from 1.21.1:

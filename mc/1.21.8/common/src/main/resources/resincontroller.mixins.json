@@ -9,6 +9,7 @@
     "ClientInputAccessor",
     "CreateWorldScreenInvoker",
     "CreativeModeInventoryScreenAccessor",
+    "InputConstantsMixin",
     "KeyboardHandlerInvoker",
     "KeyboardHandlerMixin",
     "KeyboardInputMixin",
