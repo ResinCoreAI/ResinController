@@ -17,7 +17,7 @@ Puirkle and licensed AGPL-3.0-only. Goal: one codebase and one Gradle build for 
   `Puirkle <100525881+Puirkle@users.noreply.github.com>`, without trailers.
 - **License.** AGPL-3.0-only. Every source file starts with
   `SPDX-License-Identifier: AGPL-3.0-only` and `Copyright (C) 2026 Puirkle`.
-- **Mod id** `resincontroller` (provisional, waiting for the owner's choice), display name Resin Controller.
+- **Mod id** `resincontroller` (chosen by the owner, the same id the old fork used), display name Resin Controller.
 - **Release files** keep the name the ResinCraft launcher already understands:
   `ResinController-<mod version>-<loader>-<every Minecraft version it runs on>.jar`, for example
   `ResinController-0.1.0-fabric-1.21-1.21.1.jar`. The launcher reads each Minecraft version in the
@@ -164,8 +164,6 @@ Legacy Fabric and Ornithe for the versions Fabric itself doesn't reach.
 
 ## Open questions
 
-- **Mod id**: `resincontroller` is provisional; renaming touches `ModInfo.MOD_ID`, the metadata
-  files, the mixin config name, the asset folder and the translation keys.
 - **Release version and repository**: the new history replaces ResinCoreAI/ResinController only
   when the owner says so. Version numbers must not look like Minecraft versions to the launcher
   (`0.1.0`, `2.0.0` are fine; `1.20.0` is not).
