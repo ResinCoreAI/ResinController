@@ -239,6 +239,32 @@ final class TestDriver {
         wait(20);
         check("taking damage rumbles", () -> pad.maxRumble > 0.3f);
 
+        // Quick move in the survival inventory: the quick-move button on a hotbar stack sends it up.
+        run(() -> mc.player.connection.sendCommand("clear @s"));
+        wait(5);
+        run(() -> mc.player.connection.sendCommand("give @s minecraft:stone 8"));
+        wait(10);
+        tap(Button.Y);
+        wait(5);
+        check("Y opens the survival inventory", () -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen);
+        run(() -> {
+            net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s =
+                    (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.screen;
+            AbstractContainerScreenAccessor a = (AbstractContainerScreenAccessor) s;
+            for (net.minecraft.world.inventory.Slot slot : s.getMenu().slots) {
+                if (slot.container == mc.player.getInventory() && slot.getContainerSlot() == 0) {
+                    client.screens.moveTo(a.resincontroller$getLeftPos() + slot.x + 8, a.resincontroller$getTopPos() + slot.y + 8);
+                }
+            }
+        });
+        wait(3);
+        tap(Button.Y);
+        wait(5);
+        check("Y quick-moves the hovered stack", () -> mc.player.getInventory().getItem(0).isEmpty()
+                && mc.player.getInventory().countItem(net.minecraft.world.item.Items.STONE) == 8);
+        tap(Button.B);
+        wait(5);
+
         run(() -> {
             Log.info("Test summary: " + passed + " passed, " + failed + " failed");
             mc.stop();
