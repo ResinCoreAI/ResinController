@@ -1,0 +1,154 @@
+# Resin Controller plan
+
+Resin Controller lets you play Minecraft Java Edition with a gamepad. It is written from scratch by
+Puirkle and licensed AGPL-3.0-only. Goal: one codebase and one Gradle build for every loader
+(Fabric, Quilt, Forge, NeoForge), from the oldest Minecraft version each supports up to the newest.
+
+## Ground rules
+
+- **Clean room.** No source, jar or decompiled output of any other controller mod (Controlify,
+  Controllable, MidnightControls, or the older ResinCoreAI/ResinController fork of them) is opened,
+  read or copied. The only inputs are public documentation and APIs:
+  - the GLFW gamepad API and its SDL_GameControllerDB-based mappings,
+  - LWJGL's GLFW bindings (and, for rumble on Windows, the documented XInput API),
+  - the loaders' own documentation (Fabric, Quilt, Forge, NeoForge),
+  - Minecraft itself through the official Mojang mappings and Parchment names.
+- **One contributor.** Every commit is authored and committed as
+  `Puirkle <100525881+Puirkle@users.noreply.github.com>`, without trailers.
+- **License.** AGPL-3.0-only. Every source file starts with
+  `SPDX-License-Identifier: AGPL-3.0-only` and `Copyright (C) 2026 Puirkle`.
+- **Mod id** `resincontroller` (provisional, waiting for the owner's choice), display name Resin Controller.
+- **Release files** keep the name the ResinCraft launcher already understands:
+  `ResinController-<mod version>-<loader>-<every Minecraft version it runs on>.jar`, for example
+  `ResinController-0.1.0-fabric-1.21-1.21.1.jar`. The launcher reads each Minecraft version in the
+  name as an exact match, so a jar lists every version it supports, not a range.
+- **No extra libraries for players.** The mod needs nothing else installed: no Fabric API, no
+  config library, no framework mod. Optional integrations (Mod Menu) are compile-only.
+
+## Architecture
+
+```
+core/                     Java 8, no dependencies. Everything that doesn't know Minecraft:
+                          gamepad model, deadzones and curves, actions and bindings, config,
+                          controller-type detection, virtual cursor, snap navigation,
+                          on-screen keyboard, button glyphs (drawn in code), rumble effects.
+backend-glfw/             Java 8 against LWJGL 3 (compile-only; the game provides it at runtime).
+                          Reads gamepads through glfwGetGamepadState, identifies them from the
+                          GLFW/SDL GUID, rumbles XInput pads through the documented Windows API.
+mc/<version>/common/      Minecraft code for one era, Mojang names, no loader API: mixins and
+                          the gameplay, screen, keyboard, HUD and settings-screen layers.
+mc/<version>/<loader>/    Thin layer: entrypoint, metadata, config-screen hook, packaging.
+```
+
+The loader layers compile `core`, `backend-glfw` and `common` sources straight into one jar, so
+there is no jar-in-jar and nothing to resolve at runtime. `core` and `backend-glfw` also build as
+their own Java 8 modules, which keeps them honest (no Minecraft or newer-Java leaks) and runs the
+unit tests.
+
+How a frame works (every version):
+1. Poll: the backend fills a `GamepadState` (15 buttons, 6 axes) for the active pad.
+2. Map: the binding table turns buttons into actions for the current context
+   (game, screen, on-screen keyboard), with edge detection, hold timing and repeat.
+3. Apply, in game: left stick into the movement input, right stick into the camera, actions into
+   Minecraft's own key mappings (so other mods' key mappings can be bound as well).
+4. Apply, in screens: a virtual cursor sent through Minecraft's mouse handler (so every screen,
+   modded ones included, works), D-pad snapping to slots, buttons and list rows, tab switching,
+   scrolling, and the on-screen keyboard for text fields.
+5. Draw: cursor, button-hint bar and keyboard on top of the screen; glyphs match the pad type.
+
+### Input sources by era
+
+| Minecraft | LWJGL | Gamepad backend |
+|-----------|-------|-----------------|
+| 1.13 and newer | LWJGL 3 (GLFW 3.3+) | `backend-glfw` |
+| 1.7.10 - 1.12.2 | LWJGL 2 | `backend-lwjgl2` (phase 3): LWJGL 2's own `Controllers` API, or a relocated private copy of LWJGL 3 GLFW if that turns out cleaner |
+
+GLFW has no rumble API, so rumble is a separate backend: XInput on Windows (phase 1),
+evdev force feedback on Linux and the DualShock/DualSense HID reports (phase 2).
+
+### Version eras
+
+Mixins only touch a handful of stable places (movement input, mouse handler, key mappings,
+screen rendering, client tick), so few eras are needed:
+
+| Era | Versions | Why it is its own family |
+|-----|----------|--------------------------|
+| C1 | 1.7.10 - 1.12.2 | LWJGL 2, `GuiScreen`, legacy Forge |
+| C2 | 1.13 - 1.15.2 | LWJGL 3, pre-`PoseStack` screens |
+| C3 | 1.16 - 1.19.4 | `PoseStack` screens |
+| C4 | 1.20 - 1.21.1 | `GuiGraphics` |
+| C5 | 1.21.2 - 1.21.11 | input record changes, new GUI render state |
+| C6 | 26.1 and newer | unobfuscated Minecraft |
+
+Small differences inside an era are handled per version folder; if they stay small, a comment
+preprocessor (`//? if >=1.21.3`) can fold folders together later.
+
+### Loader coverage target
+
+| Loader | Oldest | Newest | Notes |
+|--------|--------|--------|-------|
+| Fabric | 1.14 | newest | the Fabric jar also runs on Quilt |
+| Quilt | 1.18.2 | newest | via the Fabric jar, tested separately |
+| NeoForge | 1.20.2 | newest | 1.20.1 "NeoForge" uses the Forge jar |
+| Forge (modern) | 1.13 | newest Forge | |
+| Forge (legacy) | 1.7.10 | 1.12.2 | phase 3 |
+
+## Features
+
+- **Play**: analog movement, camera with sensitivity and response curve, invert, stick swap,
+  attack/use on the triggers, jump, sneak, sprint, hotbar on the bumpers, inventory, drop,
+  swap hands, pick block, perspective, chat, player list, pause.
+- **Screens**: virtual cursor with acceleration, D-pad snapping to slots, buttons and list rows,
+  click, right-click (split stack), quick move (shift-click), back, tab switching (creative tabs and
+  tab bars), scrolling with the right stick, hint bar with the pad's glyphs.
+- **On-screen keyboard**: opens for chat, signs, books and focused text fields; letters, numbers,
+  symbols, shift, space, backspace, enter, caret movement.
+- **Rumble**: on damage, scaled by how much health was lost; strength setting.
+- **Rebinding**: every action in every context can be moved to any button or trigger, in game, with
+  the controller itself; conflicts are shown.
+- **Glyphs**: Xbox, PlayStation, Nintendo and generic styles, detected from the pad (vendor id in
+  the GUID) or chosen in settings. Drawn in code, so there are no image assets to license.
+- **Settings screen**: from Mod Menu (Fabric), the mods list (NeoForge/Forge), or the View/Select
+  button on the pause screen.
+- **Controller mode**: switches on with the first stick or button input, off again as soon as the
+  mouse or keyboard is used; connect/disconnect toasts.
+
+## Phases
+
+### Phase 1 - core + first targets (this milestone)
+- [ ] Fresh repository, AGPL license, plan, single Gradle build.
+- [ ] Core: gamepad model, deadzones, bindings, config, controller types, snap navigation,
+      cursor, on-screen keyboard, glyphs, rumble effects; unit tests.
+- [ ] GLFW backend, XInput rumble.
+- [ ] Minecraft 1.21.1 common layer (era C4): gameplay, screens, keyboard, hints, settings and
+      rebinding screens.
+- [ ] Fabric and NeoForge 1.21.1 layers.
+- [ ] Tested in a real muted 1.21.1 game (Fabric and NeoForge) with a scripted virtual pad.
+- [ ] Tested with a physical controller (none on the dev PC).
+
+### Phase 2 - widen the range of versions
+1. Forge 1.21.1 and a Quilt check of the Fabric jar.
+2. Era C5 and C6 (1.21.2 up to the newest 26.x) for Fabric and NeoForge, Forge where it exists.
+3. Era C4 back to 1.20, era C3 (1.16 - 1.19.4), era C2 (1.13 - 1.15.2), Fabric and Forge.
+4. Build matrix: one entry per (loader, version list) in `versions.json`, one jar each, named as above.
+5. Depth: Linux and PlayStation rumble, updated SDL mappings shipped with the mod, radial menu for
+   less used actions, gyro aiming (DualSense/Switch Pro through SDL where the game ships it),
+   split-screen-free multiple-pad selection, per-server binding profiles.
+
+### Phase 3 - legacy versions (1.7.10 - 1.12.2)
+- `backend-lwjgl2` for LWJGL 2 games; era C1 common layer (`GuiScreen`, `GuiContainer`).
+- Forge 1.7.10 with RetroFuturaGradle, 1.8.9 - 1.12.2 with ForgeGradle; Mixin via MixinBooter/UniMix.
+- `core` is Java 8, so it is reused unchanged.
+
+### Phase 4 - old community loaders
+Legacy Fabric and Ornithe for the versions Fabric itself doesn't reach.
+
+## Testing
+
+- `./gradlew :core:test` runs the core tests (bindings, snapping, keyboard, curves, glyphs).
+  The glyph test writes `core/build/glyphs.png` so the icons can be looked at.
+- `./gradlew :mc-1.21.1-fabric:runClient -Presincontroller.test=true` (or `:mc-1.21.1-neoforge:runClient`)
+  runs the hands-free smoke test: hidden window, sound off, a scripted virtual pad creates a world,
+  walks, looks, jumps, scrolls the hotbar, opens the inventory, snaps to slots, switches creative
+  tabs, types in chat with the on-screen keyboard, opens the settings and rebinding screens, then
+  quits. Every check logs PASS/FAIL; screenshots land in `run/screenshots/resincontroller-*.png`.
