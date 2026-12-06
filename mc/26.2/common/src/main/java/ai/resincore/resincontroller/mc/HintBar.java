@@ -31,9 +31,12 @@ final class HintBar {
         if (screen instanceof BindingsScreen && ((BindingsScreen) screen).listening()) return;
         List<Action> actions = new ArrayList<Action>();
         actions.add(Action.CLICK);
+        // On a recipe of the recipe book, A places it and Y crafts all of it.
+        boolean recipe = RecipeBooks.isRecipe(client.screens.focus());
         if (screen instanceof AbstractContainerScreen) {
-            actions.add(Action.RIGHT_CLICK);
+            if (!recipe) actions.add(Action.RIGHT_CLICK);
             actions.add(Action.QUICK_MOVE);
+            if (RecipeBooks.of(screen) != null) actions.add(Action.RECIPES);
         }
         if (screen instanceof CreativeModeInventoryScreen || screen instanceof ControllerSettingsScreen || hasTabs(screen)) actions.add(Action.TAB_NEXT);
         if (ScreenInput.focusedEditBox(screen) != null) actions.add(Action.KEYBOARD);
@@ -46,7 +49,10 @@ final class HintBar {
         for (Action a : actions) {
             Button b = client.config.bindings.get(a);
             if (b == null) continue;
-            String label = Text.tr("resincontroller.hint." + a.id()).getString();
+            String key = a.id();
+            if (recipe && a == Action.CLICK) key = "place_recipe";
+            if (recipe && a == Action.QUICK_MOVE) key = "craft_all";
+            String label = Text.tr("resincontroller.hint." + key).getString();
             buttons.add(b);
             labels.add(label);
             width += GLYPH + 3 + font.width(label) + GAP;

@@ -216,7 +216,6 @@ public final class ControllerSettingsScreen extends Screen {
 
     private static void face(GuiGraphics g, ResinControllerClient client, GamepadState s,
                              ai.resincore.resincontroller.core.input.Button b, int x, int y, int size) {
-        if (s.buttons[b.ordinal()]) Ui.round(g, x - 2, y - 2, size + 4, size + 4, Theme.ACCENT);
         client.glyphs.draw(g, b, x, y, size);
     }
 

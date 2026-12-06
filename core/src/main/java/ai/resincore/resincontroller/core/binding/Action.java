@@ -45,6 +45,8 @@ public enum Action {
     SNAP_LEFT(Context.SCREEN, Button.DPAD_LEFT, null),
     SNAP_RIGHT(Context.SCREEN, Button.DPAD_RIGHT, null),
     KEYBOARD(Context.SCREEN, Button.BACK, null),
+    /** Opens the recipe book (craftable recipes only) in crafting screens: quick craft. */
+    RECIPES(Context.SCREEN, Button.LEFT_TRIGGER, null),
 
     // On-screen keyboard
     KEY_PRESS(Context.KEYBOARD, Button.A, null),

@@ -41,11 +41,17 @@ public final class Glyphs {
     }
 
     public void draw(GuiGraphics g, Button b, float x, float y, float size) {
-        draw(g, b, client.padType(), x, y, size);
+        // Shown pressed while it is held on the pad in use.
+        cell(g, GlyphAtlas.u(b), GlyphAtlas.v(client.padType(), held(b)), x, y, size);
     }
 
     public void draw(GuiGraphics g, Button b, PadType type, float x, float y, float size) {
         cell(g, GlyphAtlas.u(b), GlyphAtlas.v(type), x, y, size);
+    }
+
+    /** True while the button is held on the controller in use (a trigger once pulled past the threshold). */
+    private boolean held(Button b) {
+        return client.controllerMode() && client.controllers.state().down(b, client.config.triggerThreshold);
     }
 
     /** The pointer, with its tip at (x, y). */

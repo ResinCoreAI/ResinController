@@ -259,6 +259,30 @@ final class TestDriver {
         check("the next press stands up", () -> !mc.player.isShiftKeyDown());
         run(() -> client.config.sneakToggle = false);
 
+        // The game's Options get a "Controller..." button in a row of its own, clear of the others.
+        run(() -> mc.gui.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(null, mc.options, true)));
+        wait(10);
+        shot("6-options");
+        check("Options has a Controller... button clear of the others", () -> {
+            net.minecraft.client.gui.screens.Screen s = mc.gui.screen();
+            if (!(s instanceof net.minecraft.client.gui.screens.options.OptionsScreen)) return false;
+            String label = Text.tr("resincontroller.options.button").getString();
+            net.minecraft.client.gui.components.AbstractWidget ours = null;
+            java.util.List<net.minecraft.client.gui.components.AbstractWidget> all = new java.util.ArrayList<net.minecraft.client.gui.components.AbstractWidget>();
+            for (net.minecraft.client.gui.components.events.GuiEventListener e : s.children()) {
+                if (!(e instanceof net.minecraft.client.gui.components.AbstractWidget)) continue;
+                net.minecraft.client.gui.components.AbstractWidget w = (net.minecraft.client.gui.components.AbstractWidget) e;
+                all.add(w);
+                if (w.getMessage().getString().equals(label)) ours = w;
+            }
+            if (ours == null || ours.getY() + ours.getHeight() > s.height - 33) return false;
+            for (net.minecraft.client.gui.components.AbstractWidget w : all) {
+                if (w != ours && w.getX() < ours.getX() + ours.getWidth() && ours.getX() < w.getX() + w.getWidth()
+                        && w.getY() < ours.getY() + ours.getHeight() && ours.getY() < w.getY() + w.getHeight()) return false;
+            }
+            return true;
+        });
+
         // Settings and rebinding.
         run(() -> mc.gui.setScreen(new ControllerSettingsScreen(null)));
         wait(10);
@@ -325,6 +349,30 @@ final class TestDriver {
         wait(5);
         check("Y quick-moves the hovered stack", () -> mc.player.getInventory().getItem(0).isEmpty()
                 && mc.player.getInventory().countItem(net.minecraft.world.item.Items.STONE) == 8);
+        tap(Button.B);
+        wait(5);
+
+        // Quick craft: LT opens the recipe book on what can be crafted, Y on a recipe crafts all of it.
+        run(() -> mc.player.connection.sendCommand("clear @s"));
+        wait(5);
+        run(() -> mc.player.connection.sendCommand("give @s minecraft:oak_log 4"));
+        wait(20);
+        tap(Button.Y);
+        wait(5);
+        tap(Button.LEFT_TRIGGER);
+        wait(8);
+        check("LT opens the recipe book", () -> RecipeBooks.open(mc.gui.screen()));
+        check("the selection is on a recipe", () -> RecipeBooks.isRecipe(client.screens.focus()));
+        shot("9-recipes");
+        tap(Button.Y);
+        wait(20);
+        // The book's order differs by version: 4 logs become 16 planks or 3 oak wood, both use every log.
+        check("Y on a recipe crafts all of it into the inventory",
+                () -> mc.player.getInventory().countItem(net.minecraft.world.item.Items.OAK_LOG) == 0
+                        && (mc.player.getInventory().countItem(net.minecraft.world.item.Items.OAK_PLANKS) == 16
+                        || mc.player.getInventory().countItem(net.minecraft.world.item.Items.OAK_WOOD) == 3));
+        tap(Button.LEFT_TRIGGER);
+        wait(3);
         tap(Button.B);
         wait(5);
 

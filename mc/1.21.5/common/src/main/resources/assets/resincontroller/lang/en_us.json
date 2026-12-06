@@ -2,6 +2,7 @@
   "resincontroller.toast.connected": "Controller connected",
   "resincontroller.toast.disconnected": "Controller disconnected",
   "resincontroller.pause.button": "Controller",
+  "resincontroller.options.button": "Controller...",
   "resincontroller.settings.title": "Resin Controller",
   "resincontroller.settings.pad": "Using %s",
   "resincontroller.settings.no_pad": "No controller connected",
@@ -150,5 +151,9 @@
   "resincontroller.guide_screen.reset": "Reset",
   "resincontroller.guide_screen.side": "Choose side",
   "resincontroller.guide_screen.move": "Move",
-  "resincontroller.guide_screen.mouse": "Drag a side to move it, scroll over it to resize"
+  "resincontroller.guide_screen.mouse": "Drag a side to move it, scroll over it to resize",
+  "resincontroller.action.recipes": "Recipe book (quick craft)",
+  "resincontroller.hint.recipes": "Recipes",
+  "resincontroller.hint.place_recipe": "Place",
+  "resincontroller.hint.craft_all": "Craft all"
 }

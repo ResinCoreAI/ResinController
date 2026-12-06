@@ -57,7 +57,8 @@ public final class Snap {
             if (r.contains(px, py)) return i;
             float dx = r.cx() - px, dy = r.cy() - py;
             float dist = dx * dx + dy * dy;
-            if (dist < bestD) {
+            // best < 0: a cursor that is not a number (a window with no size) still gets a target.
+            if (best < 0 || dist < bestD) {
                 bestD = dist;
                 best = i;
             }

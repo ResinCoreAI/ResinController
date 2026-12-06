@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "AbstractContainerScreenAccessor",
+    "AbstractRecipeBookScreenAccessor",
     "AbstractSliderButtonAccessor",
     "ClientInputAccessor",
     "CreateWorldScreenInvoker",
@@ -17,7 +18,10 @@
     "MinecraftMixin",
     "MouseHandlerInvoker",
     "MouseHandlerMixin",
+    "OptionsScreenMixin",
     "PauseScreenMixin",
+    "RecipeBookComponentAccessor",
+    "RecipeBookPageAccessor",
     "ScreenMixin",
     "TabNavigationBarAccessor",
     "WindowMixin"

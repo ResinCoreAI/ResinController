@@ -28,6 +28,7 @@ import net.minecraft.client.gui.components.tabs.TabNavigationBar;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -63,6 +64,12 @@ final class ScreenInput {
     private boolean snapFrame = true;
     private long lastFrameNanos;
 
+    // Quick craft: the recipe book was just opened (set it up in a moment), or a "craft all" waits for its result.
+    private int bookSetup;
+    private Screen craftScreen;
+    private Slot craftSlot;
+    private int craftWait;
+
     ScreenInput(ResinControllerClient client) {
         this.client = client;
     }
@@ -71,6 +78,8 @@ final class ScreenInput {
     void onOpen(Screen screen) {
         releaseAll();
         syncFromMouse();
+        bookSetup = 0;
+        craftScreen = null;
         focus = null;
         focusRect = null;
         snapFrame = true;
@@ -113,8 +122,14 @@ final class ScreenInput {
 
     private void syncFromMouse() {
         Window w = client.mc.getWindow();
-        cursor.set((float) (client.mc.mouseHandler.xpos() * w.getGuiScaledWidth() / w.getScreenWidth()),
-                (float) (client.mc.mouseHandler.ypos() * w.getGuiScaledHeight() / w.getScreenHeight()));
+        float x = (float) (client.mc.mouseHandler.xpos() * w.getGuiScaledWidth() / w.getScreenWidth());
+        float y = (float) (client.mc.mouseHandler.ypos() * w.getGuiScaledHeight() / w.getScreenHeight());
+        // A minimised window has no size: put the cursor in the middle rather than nowhere.
+        if (!Float.isFinite(x) || !Float.isFinite(y)) {
+            x = w.getGuiScaledWidth() / 2f;
+            y = w.getGuiScaledHeight() / 2f;
+        }
+        cursor.set(x, y);
     }
 
     void releaseAll() {
@@ -176,7 +191,12 @@ final class ScreenInput {
             Synthetic.mouse(InputConstants.MOUSE_BUTTON_RIGHT, false);
             rightHeld = false;
         }
-        if (b.pressed(Action.QUICK_MOVE, t)) Synthetic.shiftClick();
+        if (b.pressed(Action.QUICK_MOVE, t)) {
+            if (RecipeBooks.isRecipe(under(screen))) quickCraft(screen);
+            else Synthetic.shiftClick();
+        }
+        if (b.pressed(Action.RECIPES, t)) recipes(screen);
+        quickCraftFrame(screen);
         if (b.pressed(Action.BACK, t) || b.pressed(Action.CLOSE, t)) {
             Synthetic.key(InputConstants.KEY_ESCAPE);
             return;
@@ -192,6 +212,69 @@ final class ScreenInput {
         else if (b.repeat(Action.SNAP_RIGHT, t, SNAP_DELAY, SNAP_INTERVAL)) d = Direction.RIGHT;
         if (d == null) d = stickDir;
         if (d != null && !fresh) snap(screen, d);
+    }
+
+    /** What A and Y act on: the selection, or in pointer mode whatever is under the pointer. */
+    private Object under(Screen screen) {
+        if (!pointerMode()) return focus;
+        for (Rect r : targets(screen)) if (r.contains(cursor.x(), cursor.y())) return r.tag;
+        return null;
+    }
+
+    /** Clicks a point without moving the selection. */
+    private void clickAt(AbstractWidget w) {
+        Synthetic.moveTo(w.getX() + w.getWidth() / 2f, w.getY() + w.getHeight() / 2f);
+        Synthetic.mouse(InputConstants.MOUSE_BUTTON_LEFT, true);
+        Synthetic.mouse(InputConstants.MOUSE_BUTTON_LEFT, false);
+        Synthetic.moveTo(cursor.x(), cursor.y());
+    }
+
+    /** The recipes button: shows or hides the recipe book of a crafting, inventory or furnace screen. */
+    private void recipes(Screen screen) {
+        AbstractWidget toggle = RecipeBooks.of(screen) != null ? RecipeBooks.toggleButton(screen) : null;
+        if (toggle == null) return;
+        boolean wasOpen = RecipeBooks.open(screen);
+        clickAt(toggle);
+        // Opening moves the window aside; set the book up once it has settled.
+        bookSetup = wasOpen ? 0 : 2;
+    }
+
+    /**
+     * Quick craft: the recipe placed as many times as the ingredients allow (what shift-clicking it does), then, once
+     * the result is there, all of it moved into the inventory.
+     */
+    private void quickCraft(Screen screen) {
+        Synthetic.shiftClick();
+        craftSlot = RecipeBooks.resultSlot(screen);
+        craftScreen = craftSlot != null ? screen : null;
+        craftWait = 0;
+    }
+
+    private void quickCraftFrame(Screen screen) {
+        if (bookSetup > 0 && --bookSetup == 0 && RecipeBooks.open(screen)) {
+            // Only what can be crafted now, and the selection on the first of it.
+            if (!RecipeBooks.filtering(screen)) {
+                AbstractWidget filter = RecipeBooks.filter(screen);
+                if (filter != null) clickAt(filter);
+            }
+            Rect first = null;
+            for (Rect r : targets(screen)) {
+                if (!RecipeBooks.isRecipe(r.tag)) continue;
+                if (first == null || r.y < first.y - 2 || (Math.abs(r.y - first.y) <= 2 && r.x < first.x)) first = r;
+            }
+            if (first != null) {
+                select(first);
+                lane.reset();
+            }
+        }
+        if (craftScreen == null) return;
+        if (craftScreen != screen || ++craftWait > 40) {
+            craftScreen = null;
+        } else if (craftSlot.hasItem() && screen instanceof AbstractContainerScreen) {
+            AbstractContainerScreen<?> cs = (AbstractContainerScreen<?>) screen;
+            client.mc.gameMode.handleContainerInput(cs.getMenu().containerId, craftSlot.index, 0, ContainerInput.QUICK_MOVE, client.mc.player);
+            craftScreen = null;
+        }
     }
 
     /** Jumps to the next slot, button or row in a direction; scrolls a list when there is none. */
@@ -351,6 +434,7 @@ final class ScreenInput {
             for (Slot slot : cs.getMenu().slots) {
                 if (slot.isActive()) out.add(new Rect(left + slot.x - 1, top + slot.y - 1, 18, 18, slot));
             }
+            RecipeBooks.targets(screen, out);
         }
         collect(screen, screen.width, screen.height, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY, out);
         return out;

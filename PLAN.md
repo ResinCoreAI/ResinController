@@ -127,6 +127,18 @@ preprocessor (`//? if >=1.21.3`) can fold folders together later.
 - **Sneak and sprint: Hold or Toggle** (Playing page). Toggle latches the key until the next press,
   keeps it through screens, and lets go when the mouse or keyboard takes over; the guide then says
   "Stand up" / "Walk".
+- **Controller... in the game's Options**: `OptionsScreenMixin` wraps the grid of option screens (the
+  one `HeaderAndFooterLayout.addToContents` call in `init`) in a column with a centred 150-wide
+  button under it, so it gets a row of its own and the layout still places everything. Same on every
+  version; 26.1-26.2 build the screen with an extra `inWorld` flag. The pause menu keeps its corner button.
+- **Quick craft** through the game's own recipe book, so it works on servers too: LT in the
+  inventory, crafting table or furnace opens the book with "craftable only" switched on and the
+  selection on the first recipe. The D-pad reaches recipes, page arrows, tabs and the filter; A places
+  a recipe, Y (quick move) places it as a full stack and moves the result into the inventory
+  (`RecipeBooks`, accessors on `RecipeBookComponent`/`RecipeBookPage`). The filter and page arrows
+  are `StateSwitchingButton` up to 1.21.10 and `CycleButton`/`ImageButton` from 1.21.11; 1.21.1 finds
+  the book through `RecipeUpdateListener`, later versions through `AbstractRecipeBookScreen`; 26.x
+  sends the click as `ContainerInput` through `handleContainerInput`.
 - **Quick move** (shift-click) works on every version: up to 1.21.8 container screens read the
   physical shift key through `InputConstants.isKeyDown`, so a mixin there reports shift as held while
   the controller sends a quick-move click; from 1.21.9 shift travels in the click's modifiers.
@@ -189,6 +201,8 @@ preprocessor (`//? if >=1.21.3`) can fold folders together later.
          1.21.9 the debug screen is `getDebugOverlay().showDebugScreen()`, in 1.21.9-1.21.10
          `debugEntries.isF3Visible()`; 1.21.1 has `UseAnim`; before 1.21.11 `CycleButton.builder`
          takes the initial value through `withInitialValue`; 26.2 moved "hide HUD" to `gui.hud.isHidden()`.
+   - [x] Guide layout screen, sneak/sprint toggles, quick craft and the Options button (2026-12-06):
+         every layer, 36 of 36 checks.
 3. Era C4 back to 1.20, era C3 (1.16 - 1.19.4), era C2 (1.13 - 1.15.2), Fabric and Forge.
 4. Build matrix: one entry per (loader, version list) in `versions.json`, one jar each, named as above.
 5. Depth: Linux and PlayStation rumble, updated SDL mappings shipped with the mod, radial menu for
@@ -208,10 +222,10 @@ Legacy Fabric and Ornithe for the versions Fabric itself doesn't reach.
 - `./gradlew :core:test` runs the core tests (bindings, snapping, keyboard, curves, glyphs).
   The glyph test writes `core/build/glyphs.png` so the icons can be looked at.
 - `./gradlew :mc-1.21.1-fabric:runClient -Presincontroller.test=true` (or `:mc-1.21.1-neoforge:runClient`)
-  runs the hands-free smoke test (32 checks): hidden window, sound off, a scripted virtual pad creates a superflat world,
+  runs the hands-free smoke test (36 checks): hidden window, sound off, a scripted virtual pad creates a superflat world,
   walks, looks, jumps, scrolls the hotbar, opens the inventory, snaps to slots, switches creative
-  tabs, types in chat with the on-screen keyboard, opens the settings and rebinding screens, then
-  quits. Every check logs PASS/FAIL; screenshots land in `run/screenshots/resincontroller-*.png`.
+  tabs, types in chat with the on-screen keyboard, checks the Controller... button in Options, opens the settings, guide layout and rebinding screens,
+  toggles sneak, quick-crafts oak planks from the recipe book, then quits. Every check logs PASS/FAIL; screenshots land in `run/screenshots/resincontroller-*.png`.
   The run folders need an `options.txt` with `soundCategory_master:0.0`, `pauseOnLostFocus:false`
   and `onboardAccessibility:false` (sound off, no pause, no first-launch screen).
 - NeoForge dev runs fail when the project path contains `!` (it is the jar-URL separator), as

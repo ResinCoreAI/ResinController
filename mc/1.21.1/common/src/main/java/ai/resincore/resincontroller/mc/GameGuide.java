@@ -25,7 +25,7 @@ import java.util.List;
  * sits are settings ({@link GuideScreen} moves them).
  */
 final class GameGuide {
-    static final int GLYPH = 11, ROW = 14, PAD = 4, MARGIN = 4;
+    static final int GLYPH = 12, ROW = 14, PAD = 4, MARGIN = 4;
     /** With auto-hide, how long the guide stays after what it says changed. */
     private static final long SHOW_NANOS = 6_000_000_000L;
 
