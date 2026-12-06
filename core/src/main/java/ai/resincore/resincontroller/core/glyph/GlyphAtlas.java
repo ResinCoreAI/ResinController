@@ -189,6 +189,13 @@ public final class GlyphAtlas {
         return c;
     }
 
+    /** One glyph on its own, for skin templates. */
+    public static Canvas glyph(Button b, PadType t, boolean pressed) {
+        Canvas c = new Canvas(CELL, CELL);
+        put(c, 0, 0, art(b, t, pressed));
+        return c;
+    }
+
     /** The glyph for a button on a pad family, as {@link #ART} x {@link #ART} ARGB pixels. */
     static int[] art(Button b, PadType t, boolean pressed) {
         switch (b) {

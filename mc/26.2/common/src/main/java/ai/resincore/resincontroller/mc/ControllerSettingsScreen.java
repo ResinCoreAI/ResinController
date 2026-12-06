@@ -111,9 +111,13 @@ public final class ControllerSettingsScreen extends Screen {
                     .create(right, y, w, h, Text.tr("resincontroller.option.keyboard_language"), (b, v) -> c.keyboardLanguage = v));
         }
 
+        // Buttons, Stream and Done share the bottom row.
+        int third = (310 - 10) / 3;
         addRenderableWidget(Button.builder(Text.tr("resincontroller.settings.buttons"),
-                b -> minecraft.gui.setScreen(new BindingsScreen(this))).bounds(left, bottom, w, h).build());
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(right, bottom, w, h).build());
+                b -> minecraft.gui.setScreen(new BindingsScreen(this))).bounds(left, bottom, third, h).build());
+        addRenderableWidget(Button.builder(Text.tr("resincontroller.settings.stream"),
+                b -> minecraft.gui.setScreen(new StreamScreen(this))).bounds(left + third + 5, bottom, third, h).build());
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(left + 2 * (third + 5), bottom, third, h).build());
     }
 
     @Override

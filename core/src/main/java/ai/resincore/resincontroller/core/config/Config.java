@@ -56,6 +56,19 @@ public final class Config {
     public boolean guideAutoHide = false;
     /** Where the two panels sit: 0 against the left (top) edge, 1 against the right (bottom) edge. */
     public float guideLeftX = 0f, guideLeftY = 0.45f, guideRightX = 1f, guideRightY = 0.45f;
+    /** Stream overlay: a live picture of the controller for streams and videos. Everything about it starts off. */
+    public boolean streamOverlay = false;
+    /** Also over menus and inventories, not only while playing. */
+    public boolean streamMenus = false;
+    /** Sticks move on the picture, and the triggers show how far they are pulled. */
+    public boolean streamSticks = true, streamTriggers = true;
+    /** A count of button presses under the picture, and on each button. */
+    public boolean streamCounter = false, streamCounterEach = false;
+    /** Controller and button skins: built-in names or skin folder names (see StreamSkins). */
+    public String streamSkin = "dark", streamButtons = "auto";
+    public float streamScale = 1f, streamOpacity = 1f;
+    /** Where the overlay sits: 0 against the left (top) edge, 1 against the right (bottom) edge. */
+    public float streamX = 1f, streamY = 1f;
     public final Bindings bindings = new Bindings();
 
     /** Puts the guide back where it starts: both sides, normal size, half-way down. */
@@ -66,6 +79,13 @@ public final class Config {
         guideLeftY = 0.45f;
         guideRightX = 1f;
         guideRightY = 0.45f;
+    }
+
+    /** Puts the stream overlay back where it starts: bottom right, normal size. */
+    public void resetStreamPlace() {
+        streamScale = 1f;
+        streamX = 1f;
+        streamY = 1f;
     }
 
     public static Config load(Path file) {
@@ -118,6 +138,18 @@ public final class Config {
         } catch (IllegalArgumentException ignored) {
             // keep AUTO
         }
+        c.streamOverlay = b(p, "stream", c.streamOverlay);
+        c.streamMenus = b(p, "stream.menus", c.streamMenus);
+        c.streamSticks = b(p, "stream.sticks", c.streamSticks);
+        c.streamTriggers = b(p, "stream.triggers", c.streamTriggers);
+        c.streamCounter = b(p, "stream.counter", c.streamCounter);
+        c.streamCounterEach = b(p, "stream.counter.each", c.streamCounterEach);
+        c.streamSkin = name(p, "stream.skin", c.streamSkin);
+        c.streamButtons = name(p, "stream.buttons", c.streamButtons);
+        c.streamScale = f(p, "stream.scale", c.streamScale, 0.5f, 4f);
+        c.streamOpacity = f(p, "stream.opacity", c.streamOpacity, 0f, 1f);
+        c.streamX = f(p, "stream.x", c.streamX, 0f, 1f);
+        c.streamY = f(p, "stream.y", c.streamY, 0f, 1f);
         c.bindings.load(p);
         return c;
     }
@@ -151,6 +183,18 @@ public final class Config {
         p.setProperty("guide.right.x", Float.toString(guideRightX));
         p.setProperty("guide.right.y", Float.toString(guideRightY));
         p.setProperty("glyphs", glyphs.name());
+        p.setProperty("stream", Boolean.toString(streamOverlay));
+        p.setProperty("stream.menus", Boolean.toString(streamMenus));
+        p.setProperty("stream.sticks", Boolean.toString(streamSticks));
+        p.setProperty("stream.triggers", Boolean.toString(streamTriggers));
+        p.setProperty("stream.counter", Boolean.toString(streamCounter));
+        p.setProperty("stream.counter.each", Boolean.toString(streamCounterEach));
+        p.setProperty("stream.skin", streamSkin);
+        p.setProperty("stream.buttons", streamButtons);
+        p.setProperty("stream.scale", Float.toString(streamScale));
+        p.setProperty("stream.opacity", Float.toString(streamOpacity));
+        p.setProperty("stream.x", Float.toString(streamX));
+        p.setProperty("stream.y", Float.toString(streamY));
         bindings.save(p);
         OutputStream out = null;
         try {
@@ -175,6 +219,12 @@ public final class Config {
         } catch (NumberFormatException e) {
             return def;
         }
+    }
+
+    /** A skin name: kept only if it can't point outside the skins folder. */
+    private static String name(Properties p, String key, String def) {
+        String v = p.getProperty(key, def).trim();
+        return ai.resincore.resincontroller.core.stream.StreamSkins.safeName(v) ? v : def;
     }
 
     private static boolean b(Properties p, String key, boolean def) {

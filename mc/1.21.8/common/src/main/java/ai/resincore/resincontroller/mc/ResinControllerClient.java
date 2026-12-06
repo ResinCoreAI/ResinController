@@ -40,6 +40,7 @@ public final class ResinControllerClient {
     final KeyboardOverlay keyboard = new KeyboardOverlay(this);
     final Glyphs glyphs = new Glyphs(this);
     final HintBar hints = new HintBar(this);
+    final StreamHud stream;
     private final TestDriver test;
 
     /** Shaped readings of the movement and camera sticks for this frame (after swap, deadzone and curve). */
@@ -68,6 +69,7 @@ public final class ResinControllerClient {
         Path configDir = mc.gameDirectory.toPath().resolve("config");
         configFile = configDir.resolve(ModInfo.MOD_ID + ".properties");
         config = Config.load(configFile);
+        stream = new StreamHud(this, configDir);
         GlfwBackend glfw = new GlfwBackend();
         glfw.loadMappings(configDir.resolve(ModInfo.MOD_ID + "-mappings.txt"));
         controllers = new Controllers(glfw);
@@ -103,6 +105,7 @@ public final class ResinControllerClient {
 
     public void saveConfig() {
         config.save(configFile);
+        stream.save();
     }
 
     public boolean controllerMode() {
@@ -146,6 +149,7 @@ public final class ResinControllerClient {
 
         controllers.update(now, config.triggerThreshold, 0.35f);
         if (controllers.hadInput()) setControllerMode(true);
+        stream.frame(now);
 
         GamepadState s = controllers.state();
         float lx = s.axis(Axis.LEFT_X), ly = s.axis(Axis.LEFT_Y), rx = s.axis(Axis.RIGHT_X), ry = s.axis(Axis.RIGHT_Y);
@@ -229,6 +233,7 @@ public final class ResinControllerClient {
         g.nextStratum();
         if (controllerMode && keyboard.isOpen()) keyboard.render(g, screen);
         if (config.hints) hints.render(g, screen);
+        if (!(screen instanceof StreamScreen)) stream.renderOverScreen(g);
         if (controllerMode && !keyboard.isOpen()) screens.renderCursor(g);
     }
 
@@ -239,6 +244,7 @@ public final class ResinControllerClient {
     /** From the end of the HUD: the in-game controller guide, while the controller is in use. */
     public void renderGuide(GuiGraphics g) {
         if (controllerMode && config.guide) guide.render(g);
+        stream.renderHud(g);
     }
 
     /** From the end of KeyboardInput.tick: adds the movement stick to the player's input. */

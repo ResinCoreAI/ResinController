@@ -264,6 +264,53 @@ final class TestDriver {
         release(Button.B);
         wait(3);
 
+        // The stream overlay: off at first; turned on, it shows the pad live and counts presses.
+        check("the stream overlay starts off", () -> !client.config.streamOverlay && !client.config.streamCounter);
+        run(() -> {
+            client.config.streamOverlay = true;
+            client.config.streamCounter = true;
+            client.config.streamCounterEach = true;
+            client.stream.counter.reset();
+        });
+        wait(2);
+        // Long presses: the hidden test window draws few frames, and presses are read once a frame.
+        for (int i = 0; i < 2; i++) {
+            press(Button.A, 8);
+            release(Button.A);
+            wait(8);
+        }
+        check("the stream overlay counts presses", () -> client.stream.counter.count(Button.A) == 2);
+        run(() -> {
+            pad.state.setAxis(Axis.LEFT_X, 0.8f);
+            pad.state.setTrigger(Axis.RIGHT_TRIGGER, 0.6f);
+        });
+        press(Button.B, 4);
+        shot("2-stream");
+        release(Button.B);
+        run(() -> {
+            pad.state.setAxis(Axis.LEFT_X, 0f);
+            pad.state.setTrigger(Axis.RIGHT_TRIGGER, 0f);
+        });
+        wait(3);
+        // Its settings screen, with the white controller and PlayStation buttons.
+        run(() -> {
+            client.config.streamSkin = "white";
+            client.config.streamButtons = "playstation";
+            mc.setScreen(new StreamScreen(null));
+        });
+        wait(10);
+        shot("6-stream");
+        run(() -> {
+            mc.setScreen(null);
+            client.config.streamOverlay = false;
+            client.config.streamCounter = false;
+            client.config.streamCounterEach = false;
+            client.config.streamSkin = "dark";
+            client.config.streamButtons = "auto";
+            client.stream.counter.reset();
+        });
+        wait(3);
+
         // The game's Options get a "Controller..." button in a row of its own, clear of the others.
         run(() -> mc.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(null, mc.options)));
         wait(10);

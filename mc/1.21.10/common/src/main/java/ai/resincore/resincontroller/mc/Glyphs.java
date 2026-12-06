@@ -26,17 +26,21 @@ public final class Glyphs {
 
     private void ensure() {
         if (uploaded) return;
-        Canvas c = GlyphAtlas.build();
+        client.mc.getTextureManager().register(ATLAS, texture(GlyphAtlas.build(), "glyphs"));
+        uploaded = true;
+    }
+
+    /** A canvas as a texture that scales smoothly. */
+    private static DynamicTexture texture(Canvas c, String name) {
         NativeImage image = new NativeImage(c.width, c.height, true);
         for (int y = 0; y < c.height; y++) {
             for (int x = 0; x < c.width; x++) {
                 image.setPixel(x, y, c.argb[y * c.width + x]); // ARGB since 1.21.2
             }
         }
-        DynamicTexture texture = new DynamicTexture(() -> "resincontroller glyphs", image);
+        DynamicTexture texture = new DynamicTexture(() -> "resincontroller " + name, image);
         texture.setFilter(true, false);
-        client.mc.getTextureManager().register(ATLAS, texture);
-        uploaded = true;
+        return texture;
     }
 
     public void draw(GuiGraphics g, Button b, float x, float y, float size) {
@@ -46,6 +50,11 @@ public final class Glyphs {
 
     public void draw(GuiGraphics g, Button b, PadType type, float x, float y, float size) {
         cell(g, GlyphAtlas.u(b), GlyphAtlas.v(type), x, y, size);
+    }
+
+    /** A button's glyph for a pad family, at rest or pressed. */
+    public void draw(GuiGraphics g, Button b, PadType type, boolean pressed, float x, float y, float size) {
+        cell(g, GlyphAtlas.u(b), GlyphAtlas.v(type, pressed), x, y, size);
     }
 
     /** True while the button is held on the controller in use (a trigger once pulled past the threshold). */
@@ -73,6 +82,23 @@ public final class Glyphs {
         g.pose().translate(x, y);
         g.pose().scale(size / GlyphAtlas.CELL, size / GlyphAtlas.CELL);
         g.blit(RenderPipelines.GUI_TEXTURED, ATLAS, 0, 0, (float) u, (float) v, GlyphAtlas.CELL, GlyphAtlas.CELL, GlyphAtlas.WIDTH, GlyphAtlas.HEIGHT);
+        g.pose().popMatrix();
+    }
+
+    /** Canvases uploaded by {@link #image}, by key. */
+    private final java.util.Map<String, Canvas> images = new java.util.HashMap<String, Canvas>();
+
+    /** A picture from a canvas stretched over w x h, uploaded again when another canvas comes for the same key. */
+    void image(GuiGraphics g, String key, Canvas c, float x, float y, float w, float h) {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ModInfo.MOD_ID, "dynamic/" + key);
+        if (images.get(key) != c) {
+            client.mc.getTextureManager().register(id, texture(c, key));
+            images.put(key, c);
+        }
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(w / c.width, h / c.height);
+        g.blit(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0f, 0f, c.width, c.height, c.width, c.height);
         g.pose().popMatrix();
     }
 }
