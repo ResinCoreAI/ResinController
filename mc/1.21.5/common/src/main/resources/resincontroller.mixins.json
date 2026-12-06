@@ -6,9 +6,11 @@
   "client": [
     "AbstractContainerScreenAccessor",
     "AbstractSelectionListAccessor",
+    "AbstractSliderButtonAccessor",
     "ClientInputAccessor",
     "CreateWorldScreenInvoker",
     "CreativeModeInventoryScreenAccessor",
+    "GuiMixin",
     "InputConstantsMixin",
     "KeyboardHandlerInvoker",
     "KeyboardHandlerMixin",

@@ -9,6 +9,7 @@ import ai.resincore.resincontroller.core.input.Button;
 import ai.resincore.resincontroller.core.input.GamepadBackend;
 import ai.resincore.resincontroller.core.input.GamepadState;
 import ai.resincore.resincontroller.core.input.PadInfo;
+import ai.resincore.resincontroller.core.ui.KeyboardLayout;
 import ai.resincore.resincontroller.mc.mixin.AbstractContainerScreenAccessor;
 import ai.resincore.resincontroller.mc.mixin.CreativeModeInventoryScreenAccessor;
 import net.minecraft.client.Minecraft;
@@ -106,6 +107,13 @@ final class TestDriver {
         wait(4);
         check("controller mode on after pad input", () -> client.controllerMode());
         check("cursor snapped onto a title button", () -> widgetUnderCursor() != null);
+        // Menus are driven by selection, not a pointer: the left stick jumps to the next button down.
+        run(() -> savedObject = client.screens.focus());
+        hold(Axis.LEFT_Y, 1f, 3);
+        wait(3);
+        run(() -> Log.info("Test: selection " + describe(savedObject) + " -> " + describe(client.screens.focus()) + ", under cursor " + describe(widgetUnderCursor())));
+        check("left stick moves the selection to another button",
+                () -> client.screens.focus() instanceof AbstractWidget && client.screens.focus() != savedObject && widgetUnderCursor() == client.screens.focus());
         shot("0-title");
         run(() -> {
             CreateWorldScreen.openFresh(mc, mc.screen);
@@ -180,6 +188,8 @@ final class TestDriver {
         wait(5);
         check("D-pad right opens chat", () -> mc.screen instanceof ChatScreen);
         check("keyboard opens by itself in chat", () -> client.keyboard.isOpen());
+        // The test types English, whatever language this Windows uses.
+        run(() -> client.keyboard.layout.setLanguage(KeyboardLayout.ENGLISH));
         run(() -> client.keyboard.layout.selectChar("h"));
         tap(Button.A);
         run(() -> client.keyboard.layout.selectChar("j"));
@@ -194,9 +204,36 @@ final class TestDriver {
         tap(Button.A);
         tap(Button.X);
         check("typed \"hi\" through the keyboard (with shift and backspace)", () -> "hi".equals(chatText()));
+        run(() -> Log.info("Test: chat after typing hi: '" + chatText() + "'"));
+        // LT changes the keyboard's language; Thai types Thai.
+        tap(Button.LEFT_TRIGGER);
+        run(() -> Log.info("Test: keyboard language after LT: " + client.keyboard.layout.language()));
+        check("LT changes the keyboard language", () -> client.keyboard.layout.language() != KeyboardLayout.ENGLISH);
+        run(() -> client.keyboard.layout.setLanguage(KeyboardLayout.THAI));
+        tap(Button.X);
+        tap(Button.X);
+        run(() -> client.keyboard.layout.selectChar("ก"));
+        tap(Button.A);
+        run(() -> client.keyboard.layout.selectChar("า"));
+        tap(Button.A);
+        check("typed Thai with the Thai keyboard", () -> "กา".equals(chatText()));
+        shot("4-keyboard-thai");
+        wait(5);
+        run(() -> client.keyboard.layout.setLanguage(KeyboardLayout.ENGLISH));
+        // Tab on the keyboard (RT) completes commands.
+        tap(Button.X);
+        tap(Button.X);
+        run(() -> Synthetic.type("/gam"));
+        wait(10);
+        tap(Button.RIGHT_TRIGGER);
+        wait(3);
+        run(() -> Log.info("Test: chat after Tab: " + chatText()));
+        check("RT presses Tab: the command is completed", () -> chatText().startsWith("/game") && chatText().length() > "/gam".length() + 2);
         shot("4-keyboard");
         tap(Button.B);
         check("B closes the keyboard", () -> !client.keyboard.isOpen() && mc.screen instanceof ChatScreen);
+        // The first B closes the command suggestions (as Escape does), the next one chat.
+        tap(Button.B);
         tap(Button.B);
         wait(3);
         check("B closes chat", () -> mc.screen == null);
@@ -215,6 +252,10 @@ final class TestDriver {
         run(() -> mc.setScreen(new ControllerSettingsScreen(null)));
         wait(10);
         shot("6-settings");
+        tap(Button.RIGHT_BUMPER);
+        wait(3);
+        check("RB switches the settings page", () -> mc.screen instanceof ControllerSettingsScreen && ((ControllerSettingsScreen) mc.screen).page() == 1);
+        shot("6-settings-menus");
         run(() -> {
             BindingsScreen s = new BindingsScreen(null);
             mc.setScreen(s);
@@ -392,6 +433,10 @@ final class TestDriver {
     }
 
     // ---- helpers ----
+
+    private static String describe(Object o) {
+        return o instanceof AbstractWidget ? "'" + ((AbstractWidget) o).getMessage().getString() + "'" : String.valueOf(o);
+    }
 
     private AbstractWidget widgetUnderCursor() {
         Screen s = mc.screen;

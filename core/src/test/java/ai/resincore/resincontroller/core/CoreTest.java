@@ -13,9 +13,11 @@ import ai.resincore.resincontroller.core.input.GamepadState;
 import ai.resincore.resincontroller.core.input.PadType;
 import ai.resincore.resincontroller.core.input.StickMath;
 import ai.resincore.resincontroller.core.ui.Direction;
+import ai.resincore.resincontroller.core.ui.KeyboardLayout;
 import ai.resincore.resincontroller.core.ui.OnScreenKeyboard;
 import ai.resincore.resincontroller.core.ui.Rect;
 import ai.resincore.resincontroller.core.ui.Snap;
+import ai.resincore.resincontroller.core.ui.StickRepeat;
 import ai.resincore.resincontroller.core.ui.VirtualCursor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -198,5 +200,82 @@ class CoreTest {
         k.toggleSymbols();
         assertTrue(k.selectChar("@"));
         assertEquals("@", k.press().text);
+    }
+
+    @Test
+    void laneKeepsTheColumnThroughWideButtons() {
+        // The pause screen: a wide button over a pair, then a wide button again.
+        List<Rect> pause = new ArrayList<Rect>();
+        pause.add(new Rect(0, 0, 204, 20, "back"));
+        pause.add(new Rect(0, 24, 98, 20, "left"));
+        pause.add(new Rect(106, 24, 98, 20, "right"));
+        pause.add(new Rect(0, 48, 204, 20, "quit"));
+        Snap.Lane lane = new Snap.Lane();
+        Rect at = pause.get(2);
+        at = step(pause, lane, at, Direction.UP);
+        assertEquals("back", at.tag);
+        at = step(pause, lane, at, Direction.DOWN);
+        assertEquals("right", at.tag, "up then down comes back to the right-hand button");
+        at = step(pause, lane, at, Direction.DOWN);
+        at = step(pause, lane, at, Direction.UP);
+        assertEquals("right", at.tag, "and so does down then up");
+        // A sideways move starts a new column.
+        at = step(pause, lane, at, Direction.LEFT);
+        at = step(pause, lane, at, Direction.UP);
+        at = step(pause, lane, at, Direction.DOWN);
+        assertEquals("left", at.tag);
+    }
+
+    private static Rect step(List<Rect> targets, Snap.Lane lane, Rect at, Direction d) {
+        float[] o = lane.origin(at, d);
+        Rect next = targets.get(Snap.pick(targets, o[0], o[1], d));
+        lane.moved(o, next, d);
+        return next;
+    }
+
+    @Test
+    void keyboardLanguages() {
+        OnScreenKeyboard k = new OnScreenKeyboard();
+        float w = k.width();
+        k.setLanguage(KeyboardLayout.THAI);
+        assertEquals(w, k.width(), "switching language keeps the size");
+        assertTrue(k.selectChar("ก"));
+        assertEquals("ก", k.press().text);
+        k.toggleShift();
+        assertEquals("ฏ", k.label(k.selected()));
+        assertEquals("ก", k.alternate(k.selected()), "the plain character shows in the corner while shifted");
+        k.toggleShift();
+        k.toggleShift();
+        assertTrue(k.selectChar("ๆ"));
+        k.move(Direction.UP);
+        assertEquals("ๅ", k.label(k.selected()));
+        assertEquals(KeyboardLayout.THAI, KeyboardLayout.forLanguage("th_th"));
+        assertEquals(KeyboardLayout.THAI, KeyboardLayout.forWindowsLanguage(0x041E));
+        assertEquals(KeyboardLayout.FRENCH, KeyboardLayout.forWindowsLanguage(0x040C));
+        assertNull(KeyboardLayout.forWindowsLanguage(0x0C0C), "Canadian French types on QWERTY");
+        assertNull(KeyboardLayout.forLanguage("ja_jp"));
+        for (KeyboardLayout l : KeyboardLayout.ALL) {
+            k.setLanguage(l);
+            for (java.util.List<OnScreenKeyboard.Key> row : k.rows()) {
+                OnScreenKeyboard.Key last = row.get(row.size() - 1);
+                assertTrue(last.x + last.width <= k.width() + 0.001f, l + " fits");
+            }
+        }
+    }
+
+    @Test
+    void stickRepeatsMenuMoves() {
+        StickRepeat s = new StickRepeat();
+        assertNull(s.update(0.3f, 0f, 0), "inside the threshold");
+        assertEquals(Direction.DOWN, s.update(0.1f, 0.7f, 0), "first push moves at once");
+        assertNull(s.update(0.1f, 0.7f, 100), "then waits");
+        assertEquals(Direction.DOWN, s.update(0.1f, 0.7f, 330), "then repeats");
+        assertNull(s.update(0.1f, 0.7f, 400));
+        assertEquals(Direction.DOWN, s.update(0f, 1f, 470), "full tilt repeats faster");
+        assertNull(s.update(0f, 0.4f, 480), "held a little under the engage threshold: no new press");
+        assertNull(s.update(0f, 0.2f, 490), "let go");
+        assertEquals(Direction.LEFT, s.update(-0.8f, 0.1f, 500));
+        s.reset();
+        assertEquals(Direction.LEFT, s.update(-0.8f, 0.1f, 510), "reset starts over");
     }
 }

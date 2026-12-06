@@ -28,6 +28,8 @@ public final class GlyphAtlas {
     private static final int EDGE = 0xFF5A5F69;
     private static final int LIGHT = 0xFFF2F2F2;
     private static final int DIM = 0xFF7D828C;
+    private static final int CAP = 0xFF454B56;
+    private static final int ARROW = 0xFFB9BDC6;
 
     private static final int XB_A = 0xFF62C150, XB_B = 0xFFE5483D, XB_X = 0xFF3C8CE6, XB_Y = 0xFFF5C52C;
     private static final int PS_CROSS = 0xFF8AB4F8, PS_CIRCLE = 0xFFF07878, PS_SQUARE = 0xFFE893CF, PS_TRIANGLE = 0xFF45CBA8;
@@ -199,11 +201,18 @@ public final class GlyphAtlas {
         fill(c, PixelFont.centred(text, 16, 17, 2f), LIGHT);
     }
 
+    /** A thumbstick seen from above: the well with four arrows, the raised cap with its grip ring, and L or R. */
     private static void stick(Canvas c, String text) {
         fill(c, circle(16, 16, 14.5f), BODY);
         fill(c, ring(16, 16, 14.5f, 1.5f), EDGE);
-        fill(c, ring(16, 16, 11, 1.2f), DIM);
-        fill(c, PixelFont.centred(text, 16, 16, 2f), LIGHT);
+        // Arrows in the well, pointing out: the stick moves every way.
+        fill(c, union(polygon(16, 2.8f, 12.6f, 6.4f, 19.4f, 6.4f), polygon(16, 29.2f, 12.6f, 25.6f, 19.4f, 25.6f),
+                polygon(2.8f, 16, 6.4f, 12.6f, 6.4f, 19.4f), polygon(29.2f, 16, 25.6f, 12.6f, 25.6f, 19.4f)), ARROW);
+        // The raised cap: a shadow around it, then the cap with its grip ring.
+        fill(c, circle(16, 16, 10.6f), 0xFF121418);
+        fill(c, circle(16, 16, 9.2f), CAP);
+        fill(c, ring(16, 16, 9.2f, 1.6f), LIGHT);
+        fill(c, PixelFont.centred(text.substring(0, 1), 16, 16, 1.5f), LIGHT);
     }
 
     private static void dpad(Canvas c, Button lit) {

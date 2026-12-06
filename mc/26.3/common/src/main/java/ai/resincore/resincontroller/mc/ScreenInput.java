@@ -8,13 +8,17 @@ import ai.resincore.resincontroller.core.input.ButtonTracker;
 import ai.resincore.resincontroller.core.ui.Direction;
 import ai.resincore.resincontroller.core.ui.Rect;
 import ai.resincore.resincontroller.core.ui.Snap;
+import ai.resincore.resincontroller.core.ui.StickRepeat;
+import ai.resincore.resincontroller.core.ui.Theme;
 import ai.resincore.resincontroller.core.ui.VirtualCursor;
 import ai.resincore.resincontroller.mc.mixin.AbstractContainerScreenAccessor;
+import ai.resincore.resincontroller.mc.mixin.AbstractSliderButtonAccessor;
 import ai.resincore.resincontroller.mc.mixin.CreativeModeInventoryScreenAccessor;
 import ai.resincore.resincontroller.mc.mixin.TabNavigationBarAccessor;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSelectionList;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
@@ -32,9 +36,16 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Menus and containers: a virtual cursor, clicks, D-pad snapping, tabs, scrolling and going back. */
+/**
+ * Menus and containers. By default the sticks and D-pad jump between buttons, slots and list rows and a frame shows the
+ * selection (the mouse follows it unseen, so hover effects, tooltips and clicks work in every screen, modded ones
+ * included); with the pointer setting on, the left stick drives a free cursor instead. Also clicks, tabs, scrolling
+ * and going back.
+ */
 final class ScreenInput {
     private static final int SNAP_DELAY = 280, SNAP_INTERVAL = 110;
+    /** A slider moves by this share of its range per press. */
+    private static final double SLIDER_STEP = 0.05;
     /** Scroll steps a second at full tilt. */
     private static final float SCROLL_SPEED = 14f;
 
@@ -42,6 +53,15 @@ final class ScreenInput {
     final VirtualCursor cursor = new VirtualCursor();
     private float scrollAccumulator;
     private boolean leftHeld, rightHeld;
+
+    // Focus navigation: what is selected, and the frame drawn around it (eased towards the target rectangle).
+    private final StickRepeat stick = new StickRepeat();
+    private final Snap.Lane lane = new Snap.Lane();
+    private Object focus;
+    private Rect focusRect;
+    private float fx, fy, fw, fh;
+    private boolean snapFrame = true;
+    private long lastFrameNanos;
 
     ScreenInput(ResinControllerClient client) {
         this.client = client;
@@ -51,10 +71,44 @@ final class ScreenInput {
     void onOpen(Screen screen) {
         releaseAll();
         syncFromMouse();
+        focus = null;
+        focusRect = null;
+        snapFrame = true;
+        stick.reset();
+        lane.reset();
         if (!client.controllerMode()) return;
         List<Rect> targets = targets(screen);
-        int i = Snap.nearest(targets, cursor.x(), cursor.y());
-        if (i >= 0) moveTo(targets.get(i).cx(), targets.get(i).cy());
+        if (pointerMode()) {
+            int i = Snap.nearest(targets, cursor.x(), cursor.y());
+            if (i >= 0) moveTo(targets.get(i).cx(), targets.get(i).cy());
+        } else if (!targets.isEmpty()) {
+            select(start(screen, targets));
+        }
+    }
+
+    /**
+     * Where the selection starts: in menus the top item near the middle (Singleplayer, Back to Game, the first row),
+     * so corner buttons don't win; in containers the slot nearest the middle, where the mouse is put when they open.
+     */
+    private Rect start(Screen screen, List<Rect> targets) {
+        if (screen instanceof AbstractContainerScreen) return targets.get(Snap.nearest(targets, cursor.x(), cursor.y()));
+        Rect best = null;
+        for (int pass = 0; pass < 2 && best == null; pass++) {
+            for (Rect r : targets) {
+                if (pass == 0 && Math.abs(r.cx() - screen.width / 2f) > screen.width / 4f) continue;
+                if (best == null || r.y < best.y - 2 || (Math.abs(r.y - best.y) <= 2 && r.x < best.x)) best = r;
+            }
+        }
+        return best;
+    }
+
+    /** What the selection frame is on: a widget, a slot or a list row (null in pointer mode or on an empty screen). */
+    Object focus() {
+        return pointerMode() ? null : focus;
+    }
+
+    private boolean pointerMode() {
+        return client.config.pointer;
     }
 
     private void syncFromMouse() {
@@ -78,9 +132,18 @@ final class ScreenInput {
         float my = (float) (client.mc.mouseHandler.ypos() * gh / w.getScreenHeight());
         if (Math.abs(mx - cursor.x()) > 1f || Math.abs(my - cursor.y()) > 1f) cursor.set(mx, my);
 
-        float slow = hoveringSlot(screen) ? 0.6f : 1f;
-        if (cursor.move(client.move[0], client.move[1], dt, client.config.cursorSpeed * slow, gw, gh)) {
-            Synthetic.moveTo(cursor.x(), cursor.y());
+        Direction stickDir = null;
+        boolean fresh = false;
+        if (pointerMode()) {
+            float slow = hoveringSlot(screen) ? 0.6f : 1f;
+            if (cursor.move(client.move[0], client.move[1], dt, client.config.cursorSpeed * slow, gw, gh)) {
+                Synthetic.moveTo(cursor.x(), cursor.y());
+            }
+        } else {
+            // The press that wakes the controller only shows where the selection starts; the next one moves it.
+            fresh = focus == null;
+            follow(screen);
+            stickDir = stick.update(client.move[0], client.move[1], System.nanoTime() / 1_000_000L);
         }
 
         float sy = client.look[1];
@@ -96,7 +159,8 @@ final class ScreenInput {
 
         Bindings b = client.config.bindings;
         ButtonTracker t = client.controllers.buttons();
-        if (b.pressed(Action.CLICK, t)) {
+        boolean onSlider = !pointerMode() && focus instanceof AbstractSliderButton;
+        if (b.pressed(Action.CLICK, t) && !onSlider) {
             Synthetic.mouse(InputConstants.MOUSE_BUTTON_LEFT, true);
             leftHeld = true;
             if (client.config.keyboardAuto && client.mc.gui.screen() == screen && focusedEditBox(screen) != null) client.keyboard.open();
@@ -126,23 +190,100 @@ final class ScreenInput {
         else if (b.repeat(Action.SNAP_DOWN, t, SNAP_DELAY, SNAP_INTERVAL)) d = Direction.DOWN;
         else if (b.repeat(Action.SNAP_LEFT, t, SNAP_DELAY, SNAP_INTERVAL)) d = Direction.LEFT;
         else if (b.repeat(Action.SNAP_RIGHT, t, SNAP_DELAY, SNAP_INTERVAL)) d = Direction.RIGHT;
-        if (d != null) snap(screen, d);
+        if (d == null) d = stickDir;
+        if (d != null && !fresh) snap(screen, d);
     }
 
-    /** Jumps the cursor to the next slot, button or row in a direction; scrolls a list when there is none. */
+    /** Jumps to the next slot, button or row in a direction; scrolls a list when there is none. */
     void snap(Screen screen, Direction d) {
+        if (!pointerMode() && (d == Direction.LEFT || d == Direction.RIGHT) && focus instanceof AbstractSliderButton) {
+            nudge((AbstractSliderButton) focus, d == Direction.RIGHT ? 1 : -1);
+            return;
+        }
         List<Rect> targets = targets(screen);
-        int i = Snap.pick(targets, cursor.x(), cursor.y(), d);
-        if (i >= 0) {
-            moveTo(targets.get(i).cx(), targets.get(i).cy());
-        } else if (d == Direction.UP || d == Direction.DOWN) {
+        // Moves start from the selection, keeping to the column (or row) they have been following.
+        float[] from = !pointerMode() && focusRect != null ? lane.origin(focusRect, d) : new float[]{cursor.x(), cursor.y()};
+        int i = Snap.pick(targets, from[0], from[1], d);
+        if (i < 0 && (d == Direction.UP || d == Direction.DOWN)) {
+            // Nothing further that way: scroll the list under the selection, then look again.
             Synthetic.scroll(d == Direction.UP ? 1 : -1);
+            if (pointerMode()) return;
+            targets = targets(screen);
+            if (focusRect != null) from = lane.origin(focusRect, d);
+            i = Snap.pick(targets, from[0], from[1], d);
+        }
+        if (i >= 0) {
+            select(targets.get(i));
+            lane.moved(from, targets.get(i), d);
         }
     }
 
+    /** Moves the cursor (seen or not) to a point; the thing under it becomes the selection. */
     void moveTo(float x, float y) {
         cursor.set(x, y);
         Synthetic.moveTo(x, y);
+        Screen screen = client.mc.gui.screen();
+        if (screen != null) {
+            for (Rect r : targets(screen)) {
+                if (r.contains(x, y)) {
+                    focus = r.tag;
+                    focusRect = r;
+                    return;
+                }
+            }
+        }
+    }
+
+    private void select(Rect r) {
+        focus = r.tag;
+        focusRect = r;
+        cursor.set(r.cx(), r.cy());
+        Synthetic.moveTo(r.cx(), r.cy());
+    }
+
+    /**
+     * Keeps the selection on the same thing while the screen changes under it (a list scrolls, a page is rebuilt):
+     * finds it again by identity, or else takes whatever is nearest to where it was.
+     */
+    private void follow(Screen screen) {
+        List<Rect> targets = targets(screen);
+        if (targets.isEmpty()) {
+            focus = null;
+            focusRect = null;
+            return;
+        }
+        Rect found = null;
+        if (focus != null) {
+            for (Rect r : targets) {
+                if (r.tag == focus) {
+                    found = r;
+                    break;
+                }
+            }
+        }
+        if (found == null && focusRect == null) {
+            found = start(screen, targets);
+        } else if (found == null) {
+            float px = focusRect != null ? focusRect.cx() : cursor.x(), py = focusRect != null ? focusRect.cy() : cursor.y();
+            found = targets.get(Snap.nearest(targets, px, py));
+        }
+        boolean moved = focusRect == null || Math.abs(found.cx() - focusRect.cx()) > 0.5f || Math.abs(found.cy() - focusRect.cy()) > 0.5f;
+        focus = found.tag;
+        focusRect = found;
+        if (moved || Math.abs(cursor.x() - found.cx()) > 1f || Math.abs(cursor.y() - found.cy()) > 1f) {
+            cursor.set(found.cx(), found.cy());
+            Synthetic.moveTo(found.cx(), found.cy());
+        }
+    }
+
+    /** Steps a slider by clicking just beside its handle, the way the mouse would; then the selection stays put. */
+    private void nudge(AbstractSliderButton slider, int by) {
+        double value = Math.max(0.0, Math.min(1.0, ((AbstractSliderButtonAccessor) slider).resincontroller$getValue() + by * SLIDER_STEP));
+        float x = slider.getX() + 4 + (float) (value * (slider.getWidth() - 8)), y = slider.getY() + slider.getHeight() / 2f;
+        Synthetic.moveTo(x, y);
+        Synthetic.mouse(InputConstants.MOUSE_BUTTON_LEFT, true);
+        Synthetic.mouse(InputConstants.MOUSE_BUTTON_LEFT, false);
+        Synthetic.moveTo(cursor.x(), cursor.y());
     }
 
     private boolean hoveringSlot(Screen screen) {
@@ -152,6 +293,10 @@ final class ScreenInput {
 
     /** Creative tabs, or the tab bar of screens like world creation. */
     private void switchTab(Screen screen, int by) {
+        if (screen instanceof ControllerSettingsScreen) {
+            ((ControllerSettingsScreen) screen).switchPage(by);
+            return;
+        }
         if (screen instanceof CreativeModeInventoryScreen) {
             List<CreativeModeTab> tabs = CreativeModeTabs.tabs();
             int at = tabs.indexOf(CreativeModeInventoryScreenAccessor.resincontroller$getSelectedTab());
@@ -234,7 +379,8 @@ final class ScreenInput {
             LayoutElement entry = (LayoutElement) child;
             int rowTop = entry.getY() + 2, rowHeight = entry.getHeight() - 4;
             if (rowTop + rowHeight < top || rowTop > bottom) continue;
-            if (entry instanceof ContainerEventHandler && !((ContainerEventHandler) entry).children().isEmpty()) {
+            if (entry instanceof ContainerEventHandler) {
+                // A row of widgets; one without any is a section header, nothing to select.
                 collect((ContainerEventHandler) entry, sw, sh, top, bottom, out);
             } else if (rowTop + rowHeight / 2f >= top && rowTop + rowHeight / 2f <= bottom) {
                 out.add(new Rect(entry.getX() + 2, rowTop, entry.getWidth() - 4, rowHeight, entry));
@@ -246,10 +392,56 @@ final class ScreenInput {
         return w > 0 && h > 0 && x + w > 0 && y + h > 0 && x < sw && y < sh;
     }
 
+    /** The pointer in pointer mode; otherwise the selection frame, easing from the last selection to this one. */
     void renderCursor(GuiGraphicsExtractor g) {
+        if (!pointerMode()) {
+            renderFocus(g);
+            return;
+        }
         Window w = client.mc.getWindow();
         float x = (float) (client.mc.mouseHandler.xpos() * w.getGuiScaledWidth() / w.getScreenWidth());
         float y = (float) (client.mc.mouseHandler.ypos() * w.getGuiScaledHeight() / w.getScreenHeight());
         client.glyphs.drawCursor(g, x, y, 16f);
+    }
+
+    private void renderFocus(GuiGraphicsExtractor g) {
+        long now = System.nanoTime();
+        float dt = lastFrameNanos == 0L ? 0f : Math.min(0.1f, (now - lastFrameNanos) / 1e9f);
+        lastFrameNanos = now;
+        Rect r = focusRect;
+        if (r == null) {
+            snapFrame = true;
+            return;
+        }
+        // Slots get a frame on their edge; widgets get one outside their own border, so the two don't blend.
+        boolean slot = r.tag instanceof Slot;
+        float grow = slot ? 0f : 2f;
+        float tx = r.x - grow, ty = r.y - grow, tw = r.w + grow * 2, th = r.h + grow * 2;
+        if (snapFrame) {
+            fx = tx;
+            fy = ty;
+            fw = tw;
+            fh = th;
+            snapFrame = false;
+        } else {
+            fx = Theme.approach(fx, tx, dt, 26f);
+            fy = Theme.approach(fy, ty, dt, 26f);
+            fw = Theme.approach(fw, tw, dt, 26f);
+            fh = Theme.approach(fh, th, dt, 26f);
+        }
+        int x = Math.round(fx), y = Math.round(fy), w = Math.round(fw), h = Math.round(fh);
+        // A solid accent ring with a soft glow that breathes slowly, so the selection is easy to find without flashing.
+        float pulse = 0.6f + 0.4f * (float) Math.sin(now / 1e9 * 3.2);
+        Ui.roundOutline(g, x - 1, y - 1, w + 2, h + 2, Theme.fade(Theme.ACCENT, 0.25f + 0.25f * pulse));
+        Ui.roundOutline(g, x, y, w, h, Theme.ACCENT);
+        if (slot) {
+            g.fill(x + 1, y + 1, x + w - 1, y + h - 1, Theme.fade(Theme.ACCENT, 0.18f));
+        } else {
+            // Second pixel of the ring, square inside the rounded one.
+            g.fill(x + 1, y + 1, x + w - 1, y + 2, Theme.ACCENT);
+            g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, Theme.ACCENT);
+            g.fill(x + 1, y + 2, x + 2, y + h - 2, Theme.ACCENT);
+            g.fill(x + w - 2, y + 2, x + w - 1, y + h - 2, Theme.ACCENT);
+        }
     }
 }

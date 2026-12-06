@@ -12,7 +12,11 @@ tasks.withType<JavaCompile>().configureEach {
     options.compilerArgs.add("-Xlint:-options")
 }
 
+val lwjgl = providers.gradleProperty("lwjgl_version").get()
+
 dependencies {
+    // Only for reading the Windows input languages; Minecraft ships LWJGL, and the class that uses it is optional.
+    compileOnly("org.lwjgl:lwjgl:$lwjgl")
     testImplementation(platform("org.junit:junit-bom:5.11.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

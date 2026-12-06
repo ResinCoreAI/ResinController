@@ -35,7 +35,7 @@ final class HintBar {
             actions.add(Action.RIGHT_CLICK);
             actions.add(Action.QUICK_MOVE);
         }
-        if (screen instanceof CreativeModeInventoryScreen || hasTabs(screen)) actions.add(Action.TAB_NEXT);
+        if (screen instanceof CreativeModeInventoryScreen || screen instanceof ControllerSettingsScreen || hasTabs(screen)) actions.add(Action.TAB_NEXT);
         if (ScreenInput.focusedEditBox(screen) != null) actions.add(Action.KEYBOARD);
         if (screen.shouldCloseOnEsc()) actions.add(Action.BACK);
 

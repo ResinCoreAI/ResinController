@@ -12,25 +12,22 @@ import java.util.List;
  * focused text field.
  */
 public final class OnScreenKeyboard {
-    public enum Kind { CHAR, SHIFT, SYMBOLS, SPACE, BACKSPACE, ENTER, CLOSE }
+    public enum Kind { CHAR, SHIFT, SYMBOLS, LANGUAGE, TAB, SPACE, BACKSPACE, ENTER, CLOSE }
 
     public static final class Key {
         public final Kind kind;
-        /** Lower-case (or base layer) character for CHAR keys. */
+        /** Plain character for CHAR keys. */
         public final String base;
         /** Character with shift held. */
         public final String shifted;
-        /** Character on the symbol layer. */
-        public final String symbol;
         /** Position and width in key units (a letter key is 1 wide). */
         public final float x, width;
         public final int row;
 
-        Key(Kind kind, String base, String shifted, String symbol, float x, float width, int row) {
+        Key(Kind kind, String base, String shifted, float x, float width, int row) {
             this.kind = kind;
             this.base = base;
             this.shifted = shifted;
-            this.symbol = symbol;
             this.x = x;
             this.width = width;
             this.row = row;
@@ -53,33 +50,74 @@ public final class OnScreenKeyboard {
         }
     }
 
-    private static final String[] BASE = {"1234567890", "qwertyuiop", "asdfghjkl'", "zxcvbnm,.?"};
-    private static final String[] SHIFT = {"!@#$%^&*()", "QWERTYUIOP", "ASDFGHJKL\"", "ZXCVBNM;:/"};
-    private static final String[] SYMBOLS = {"1234567890", "-_=+[]{}\\|", "~`<>;:'\"/", "!?@#$%^&*,"};
+    /** Shift and backspace on either side of the last letter row, phone style. */
+    private static final float SHIFT_W = 1.5f, BACKSPACE_W = 1.5f;
+    /** Every language's keyboard is this wide, so switching language never resizes it. */
+    private static final float WIDTH;
+
+    static {
+        float w = 0f;
+        List<KeyboardLayout> all = new ArrayList<KeyboardLayout>(KeyboardLayout.ALL);
+        all.add(KeyboardLayout.SYMBOLS);
+        for (KeyboardLayout l : all) {
+            for (int r = 0; r < l.base.size(); r++) {
+                w = Math.max(w, l.base.get(r).length + (r == l.base.size() - 1 ? SHIFT_W + BACKSPACE_W : 0f));
+            }
+        }
+        WIDTH = w;
+    }
 
     private final List<List<Key>> rows = new ArrayList<List<Key>>();
+    private KeyboardLayout language = KeyboardLayout.ENGLISH;
     private int row = 1, col = 0;
     private boolean shift, capsLock, symbols;
 
     public OnScreenKeyboard() {
-        for (int r = 0; r < BASE.length; r++) {
+        build();
+    }
+
+    /** Lays out the keys of the current language (or the symbol layer), centring each row. */
+    private void build() {
+        rows.clear();
+        KeyboardLayout l = symbols ? KeyboardLayout.SYMBOLS : language;
+        int last = l.base.size() - 1;
+        for (int r = 0; r <= last; r++) {
+            String[] base = l.base.get(r), shifted = l.shifted.get(r);
+            float w = base.length + (r == last ? SHIFT_W + BACKSPACE_W : 0f);
+            float x = (WIDTH - w) / 2f;
             List<Key> keys = new ArrayList<Key>();
-            float indent = r * 0.25f;
-            for (int i = 0; i < BASE[r].length(); i++) {
-                String sym = i < SYMBOLS[r].length() ? String.valueOf(SYMBOLS[r].charAt(i)) : String.valueOf(BASE[r].charAt(i));
-                keys.add(new Key(Kind.CHAR, String.valueOf(BASE[r].charAt(i)), String.valueOf(SHIFT[r].charAt(i)), sym,
-                        indent + i, 1f, r));
+            if (r == last) {
+                keys.add(new Key(Kind.SHIFT, null, null, x, SHIFT_W, r));
+                x += SHIFT_W;
             }
-            if (r == 3) keys.add(new Key(Kind.BACKSPACE, null, null, null, indent + BASE[r].length(), 1.5f, r));
+            for (int i = 0; i < base.length; i++) keys.add(new Key(Kind.CHAR, base[i], shifted[i], x + i, 1f, r));
+            if (r == last) keys.add(new Key(Kind.BACKSPACE, null, null, x + base.length, BACKSPACE_W, r));
             rows.add(Collections.unmodifiableList(keys));
         }
+        // The bottom row spans the whole width; the space bar takes what the other keys leave.
+        int r = rows.size();
+        float[] widths = {1.5f, 1.5f, 1.5f, 0f, 1.75f, 1.75f};
+        Kind[] kinds = {Kind.SYMBOLS, Kind.LANGUAGE, Kind.TAB, Kind.SPACE, Kind.ENTER, Kind.CLOSE};
+        float fixed = 0f;
+        for (float w : widths) fixed += w;
         List<Key> bottom = new ArrayList<Key>();
-        bottom.add(new Key(Kind.SHIFT, null, null, null, 0f, 1.5f, 4));
-        bottom.add(new Key(Kind.SYMBOLS, null, null, null, 1.5f, 1.5f, 4));
-        bottom.add(new Key(Kind.SPACE, " ", " ", " ", 3f, 4.5f, 4));
-        bottom.add(new Key(Kind.ENTER, null, null, null, 7.5f, 1.5f, 4));
-        bottom.add(new Key(Kind.CLOSE, null, null, null, 9f, 1.5f, 4));
+        float x = 0f;
+        for (int i = 0; i < kinds.length; i++) {
+            float w = kinds[i] == Kind.SPACE ? WIDTH - fixed : widths[i];
+            String text = kinds[i] == Kind.SPACE ? " " : null;
+            bottom.add(new Key(kinds[i], text, text, x, w, r));
+            x += w;
+        }
         rows.add(Collections.unmodifiableList(bottom));
+    }
+
+    /** Rebuilds the keys and keeps the selection on the same row, on the key closest to where it was. */
+    private void rebuild() {
+        float cx = selected().centre();
+        int r = row;
+        build();
+        row = Math.min(r, rows.size() - 1);
+        col = closest(rows.get(row), cx);
     }
 
     public List<List<Key>> rows() {
@@ -88,12 +126,17 @@ public final class OnScreenKeyboard {
 
     /** Widest row, in key units. */
     public float width() {
-        float w = 0f;
-        for (List<Key> r : rows) {
-            Key last = r.get(r.size() - 1);
-            w = Math.max(w, last.x + last.width);
-        }
-        return w;
+        return WIDTH;
+    }
+
+    public KeyboardLayout language() {
+        return language;
+    }
+
+    public void setLanguage(KeyboardLayout l) {
+        if (l == null || l == language) return;
+        language = l;
+        rebuild();
     }
 
     public Key selected() {
@@ -115,6 +158,19 @@ public final class OnScreenKeyboard {
             for (int c = 0; c < rows.get(r).size(); c++) {
                 Key k = rows.get(r).get(c);
                 if (k.kind == Kind.CHAR && s.equals(label(k))) {
+                    select(r, c);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Selects the first key of a kind (the space bar, the language key...). */
+    public boolean selectKind(Kind kind) {
+        for (int r = 0; r < rows.size(); r++) {
+            for (int c = 0; c < rows.get(r).size(); c++) {
+                if (rows.get(r).get(c).kind == kind) {
                     select(r, c);
                     return true;
                 }
@@ -154,15 +210,19 @@ public final class OnScreenKeyboard {
     public String label(Key k) {
         switch (k.kind) {
             case CHAR:
-                return symbols ? k.symbol : (shift || capsLock) ? k.shifted : k.base;
+                return shift() && !symbols ? k.shifted : k.base;
             case SPACE:
                 return "space";
             case SHIFT:
                 return capsLock ? "CAPS" : "shift";
             case SYMBOLS:
                 return symbols ? "abc" : "#+=";
+            case LANGUAGE:
+                return language.id.toUpperCase(java.util.Locale.ROOT);
             case BACKSPACE:
                 return "←";
+            case TAB:
+                return "tab";
             case ENTER:
                 return "enter";
             case CLOSE:
@@ -170,6 +230,18 @@ public final class OnScreenKeyboard {
             default:
                 return "";
         }
+    }
+
+    /**
+     * The other character of a letter key (the shifted one, or the plain one while shifted), when it is more than a
+     * change of case: shown small in the key's corner, so a whole layer can be read without pressing shift.
+     */
+    public String alternate(Key k) {
+        if (k.kind != Kind.CHAR || symbols) return null;
+        String other = shift() ? k.base : k.shifted;
+        String shown = label(k);
+        if (other.equals(shown) || other.equalsIgnoreCase(shown)) return null;
+        return other;
     }
 
     public Event press() {
@@ -189,7 +261,7 @@ public final class OnScreenKeyboard {
                 toggleShift();
                 return Event.NONE;
             case SYMBOLS:
-                symbols = !symbols;
+                toggleSymbols();
                 return Event.NONE;
             default:
                 return new Event(k.kind, null);
@@ -210,6 +282,7 @@ public final class OnScreenKeyboard {
 
     public void toggleSymbols() {
         symbols = !symbols;
+        rebuild();
     }
 
     public boolean shift() {
@@ -221,8 +294,12 @@ public final class OnScreenKeyboard {
     }
 
     public void reset() {
+        shift = capsLock = false;
+        if (symbols) {
+            symbols = false;
+            build();
+        }
         row = 1;
         col = 0;
-        shift = capsLock = symbols = false;
     }
 }

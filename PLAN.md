@@ -106,15 +106,29 @@ preprocessor (`//? if >=1.21.3`) can fold folders together later.
   click, right-click (split stack), quick move (shift-click), back, tab switching (creative tabs and
   tab bars), scrolling with the right stick, hint bar with the pad's glyphs.
 - **On-screen keyboard**: opens for chat, signs, books and focused text fields; letters, numbers,
-  symbols, shift, space, backspace, enter, caret movement.
+  symbols, shift, space, backspace, enter, tab (command completion), caret movement. Layouts for
+  English, Thai (Kedmanee), Russian, German (QWERTZ) and French (AZERTY), in `core/ui/KeyboardLayout`.
+  It opens in the Windows input language (`GetKeyboardLayout` from user32 through Minecraft's own LWJGL,
+  `core/ui/SystemKeyboard`) and follows Win+Space while open; LT cycles through the installed input
+  languages; settings can fix one language. Thai labels are drawn 1.5x (the game's font draws Thai small),
+  and each key shows its shifted character small in the corner.
+- **Menu navigation**: the D-pad and left stick jump between widgets (focus mode, the default) or move a
+  pointer (pointer mode, in settings). Moving keeps the column (or row) you came from, so up then down
+  returns to the same button (`Snap.Lane`); left and right never jump to a wide button above or below.
+- **In-game guide**: a small list of the main controls at the top left while playing with the
+  controller, changing with the held item (eat, drink, aim, block); on by default, a setting turns it off.
+  Hooked after the HUD (`Gui.render`; `Hud.extractRenderState` since 26.2).
 - **Quick move** (shift-click) works on every version: up to 1.21.8 container screens read the
   physical shift key through `InputConstants.isKeyDown`, so a mixin there reports shift as held while
   the controller sends a quick-move click; from 1.21.9 shift travels in the click's modifiers.
 - **Rumble**: on damage, scaled by how much health was lost; strength setting.
+- **Hint bar**: the current screen's buttons with the pad's glyphs, shown whenever a controller is
+  connected, even while the mouse is in use.
 - **Rebinding**: every action in every context can be moved to any button or trigger, in game, with
   the controller itself; conflicts are shown.
 - **Glyphs**: Xbox, PlayStation, Nintendo and generic styles, detected from the pad (vendor id in
-  the GUID) or chosen in settings. Drawn in code, so there are no image assets to license.
+  the GUID) or chosen in settings. Drawn in code, so there are no image assets to license. Stick
+  presses (LS/RS) are drawn as a thumbstick seen from above, with L or R on the cap.
 - **Settings screen**: from Mod Menu (Fabric), the mods list (NeoForge/Forge), or the
   **Controller** button in the pause menu's corner.
 - **Text without Fabric API**: Fabric Loader alone doesn't load mods' language files, so the English
@@ -160,6 +174,12 @@ preprocessor (`//? if >=1.21.3`) can fold folders together later.
    - [x] 26.3: SDL3 instead of GLFW, new `backend-sdl`; renderer moved to `com.mojang.renderpearl`;
          `MouseHandler.onMove` carries relative motion; key constants are SDL scancodes
          (`InputConstants`). 24 of 24 checks on Fabric and NeoForge.
+   - [x] Controller-first menus, in-game guide, keyboard languages and Tab (2026-12-06): every layer,
+         29 of 29 checks on Fabric and NeoForge (1.21.1 - 26.3) and Forge 1.21.1. Version notes:
+         before 1.21.6 there is no `nextStratum`, so overlays flush and lift with the pose's z; before
+         1.21.9 the debug screen is `getDebugOverlay().showDebugScreen()`, in 1.21.9-1.21.10
+         `debugEntries.isF3Visible()`; 1.21.1 has `UseAnim`; before 1.21.11 `CycleButton.builder`
+         takes the initial value through `withInitialValue`; 26.2 moved "hide HUD" to `gui.hud.isHidden()`.
 3. Era C4 back to 1.20, era C3 (1.16 - 1.19.4), era C2 (1.13 - 1.15.2), Fabric and Forge.
 4. Build matrix: one entry per (loader, version list) in `versions.json`, one jar each, named as above.
 5. Depth: Linux and PlayStation rumble, updated SDL mappings shipped with the mod, radial menu for
@@ -179,7 +199,7 @@ Legacy Fabric and Ornithe for the versions Fabric itself doesn't reach.
 - `./gradlew :core:test` runs the core tests (bindings, snapping, keyboard, curves, glyphs).
   The glyph test writes `core/build/glyphs.png` so the icons can be looked at.
 - `./gradlew :mc-1.21.1-fabric:runClient -Presincontroller.test=true` (or `:mc-1.21.1-neoforge:runClient`)
-  runs the hands-free smoke test (24 checks): hidden window, sound off, a scripted virtual pad creates a superflat world,
+  runs the hands-free smoke test (29 checks): hidden window, sound off, a scripted virtual pad creates a superflat world,
   walks, looks, jumps, scrolls the hotbar, opens the inventory, snaps to slots, switches creative
   tabs, types in chat with the on-screen keyboard, opens the settings and rebinding screens, then
   quits. Every check logs PASS/FAIL; screenshots land in `run/screenshots/resincontroller-*.png`.

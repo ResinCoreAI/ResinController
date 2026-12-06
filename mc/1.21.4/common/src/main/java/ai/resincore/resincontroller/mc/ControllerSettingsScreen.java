@@ -7,6 +7,7 @@ import ai.resincore.resincontroller.core.config.GlyphStyle;
 import ai.resincore.resincontroller.core.input.Axis;
 import ai.resincore.resincontroller.core.input.GamepadState;
 import ai.resincore.resincontroller.core.input.PadInfo;
+import ai.resincore.resincontroller.core.ui.KeyboardLayout;
 import ai.resincore.resincontroller.core.ui.Theme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -16,6 +17,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.CommonComponents;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
@@ -28,45 +31,80 @@ public final class ControllerSettingsScreen extends Screen {
         this.parent = parent;
     }
 
-    /** Layout: title, controller card, then the options in two sections, with Buttons and Done at the bottom. */
-    private static final int CARD_H = 38, ROW = 22, HEAD = 13, CONTENT_H = CARD_H + 8 + HEAD + 3 * ROW + 6 + HEAD + 2 * ROW;
-    private int top, playingY, menusY;
+    /** Layout: title, controller card, page tabs, one page of options, with Buttons and Done at the bottom. */
+    private static final int CARD_H = 38, ROW = 22, TABS_H = 16, TAB_W = 72, CONTENT_H = CARD_H + 8 + TABS_H + 8 + 4 * ROW + 6 + 20;
+    /** 0: Playing, 1: Menus. Kept while the screen is rebuilt. */
+    private int page;
+    private int top, tabsY;
+    private Button playingTab, menusTab;
+    /** The tabs' names, drawn by {@link #tabs}; the buttons themselves carry none, so their own text can't show through. */
+    private static final String[] TAB_KEYS = {"resincontroller.context.game", "resincontroller.context.screen"};
 
     @Override
     protected void init() {
         final Config c = ResinControllerClient.get().config;
         int left = width / 2 - 155, right = width / 2 + 5, w = 150, h = 20;
-        top = Math.max(28, 28 + (height - 33 - 28 - CONTENT_H) / 2);
+        top = Math.max(28, (height - CONTENT_H) / 2);
 
-        playingY = top + CARD_H + 8;
-        int y = playingY + HEAD;
-        addRenderableWidget(new Slider(left, y, w, h, "look_sensitivity", 0.1f, 3f, c.lookSensitivity, v -> c.lookSensitivity = v));
-        addRenderableWidget(new Slider(right, y, w, h, "deadzone", 0f, 0.5f, c.deadzone, v -> c.deadzone = v));
-        y += ROW;
-        addRenderableWidget(CycleButton.onOffBuilder(c.invertY).create(left, y, w, h,
-                Text.tr("resincontroller.option.invert_y"), (b, v) -> c.invertY = v));
-        addRenderableWidget(CycleButton.onOffBuilder(c.swapSticks).create(right, y, w, h,
-                Text.tr("resincontroller.option.swap_sticks"), (b, v) -> c.swapSticks = v));
-        y += ROW;
-        addRenderableWidget(CycleButton.onOffBuilder(c.rumble).create(left, y, w, h,
-                Text.tr("resincontroller.option.rumble"), (b, v) -> c.rumble = v));
-        addRenderableWidget(new Slider(right, y, w, h, "rumble_strength", 0f, 1f, c.rumbleStrength, v -> c.rumbleStrength = v));
+        tabsY = top + CARD_H + 8;
+        playingTab = addRenderableWidget(Button.builder(Component.empty(), b -> setPage(0))
+                .bounds(width / 2 - TAB_W, tabsY, TAB_W, TABS_H).build());
+        menusTab = addRenderableWidget(Button.builder(Component.empty(), b -> setPage(1))
+                .bounds(width / 2, tabsY, TAB_W, TABS_H).build());
+        playingTab.active = page != 0;
+        menusTab.active = page != 1;
 
-        menusY = y + ROW + 6;
-        y = menusY + HEAD;
-        addRenderableWidget(new Slider(left, y, w, h, "cursor_speed", 0.2f, 3f, c.cursorSpeed, v -> c.cursorSpeed = v));
-        addRenderableWidget(CycleButton.<GlyphStyle>builder(v -> Text.tr("resincontroller.glyphs." + v.name().toLowerCase(Locale.ROOT)))
-                .withValues(GlyphStyle.values()).withInitialValue(c.glyphs)
-                .create(right, y, w, h, Text.tr("resincontroller.option.glyphs"), (b, v) -> c.glyphs = v));
-        y += ROW;
-        addRenderableWidget(CycleButton.onOffBuilder(c.keyboardAuto).create(left, y, w, h,
-                Text.tr("resincontroller.option.keyboard_auto"), (b, v) -> c.keyboardAuto = v));
-        addRenderableWidget(CycleButton.onOffBuilder(c.hints).create(right, y, w, h,
-                Text.tr("resincontroller.option.hints"), (b, v) -> c.hints = v));
+        int y = tabsY + TABS_H + 8;
+        // Buttons and Done follow the options, at the same place on both pages; low screens push them to the edge.
+        int bottom = Math.min(height - 27, y + 4 * ROW + 6);
+        if (page == 0) {
+            addRenderableWidget(new Slider(left, y, w, h, "look_sensitivity", 0.1f, 3f, c.lookSensitivity, v -> c.lookSensitivity = v));
+            addRenderableWidget(new Slider(right, y, w, h, "deadzone", 0f, 0.5f, c.deadzone, v -> c.deadzone = v));
+            y += ROW;
+            addRenderableWidget(CycleButton.onOffBuilder(c.invertY).create(left, y, w, h,
+                    Text.tr("resincontroller.option.invert_y"), (b, v) -> c.invertY = v));
+            addRenderableWidget(CycleButton.onOffBuilder(c.swapSticks).create(right, y, w, h,
+                    Text.tr("resincontroller.option.swap_sticks"), (b, v) -> c.swapSticks = v));
+            y += ROW;
+            addRenderableWidget(CycleButton.onOffBuilder(c.rumble).create(left, y, w, h,
+                    Text.tr("resincontroller.option.rumble"), (b, v) -> c.rumble = v));
+            addRenderableWidget(new Slider(right, y, w, h, "rumble_strength", 0f, 1f, c.rumbleStrength, v -> c.rumbleStrength = v));
+            y += ROW;
+            addRenderableWidget(CycleButton.onOffBuilder(c.guide).create(left, y, w, h,
+                    Text.tr("resincontroller.option.guide"), (b, v) -> c.guide = v));
+        } else {
+            final Slider cursorSpeed = new Slider(right, y, w, h, "cursor_speed", 0.2f, 3f, c.cursorSpeed, v -> c.cursorSpeed = v);
+            cursorSpeed.active = c.pointer;
+            addRenderableWidget(CycleButton.<Boolean>builder(v -> Text.tr(v ? "resincontroller.menu_control.pointer" : "resincontroller.menu_control.focus"))
+                    .withValues(Boolean.FALSE, Boolean.TRUE).withInitialValue(c.pointer)
+                    .create(left, y, w, h, Text.tr("resincontroller.option.menu_control"), (b, v) -> {
+                        c.pointer = v;
+                        cursorSpeed.active = v;
+                    }));
+            addRenderableWidget(cursorSpeed);
+            y += ROW;
+            addRenderableWidget(CycleButton.<GlyphStyle>builder(v -> Text.tr("resincontroller.glyphs." + v.name().toLowerCase(Locale.ROOT)))
+                    .withValues(GlyphStyle.values()).withInitialValue(c.glyphs)
+                    .create(left, y, w, h, Text.tr("resincontroller.option.glyphs"), (b, v) -> c.glyphs = v));
+            addRenderableWidget(CycleButton.onOffBuilder(c.hints).create(right, y, w, h,
+                    Text.tr("resincontroller.option.hints"), (b, v) -> c.hints = v));
+            y += ROW;
+            addRenderableWidget(CycleButton.onOffBuilder(c.keyboardAuto).create(left, y, w, h,
+                    Text.tr("resincontroller.option.keyboard_auto"), (b, v) -> c.keyboardAuto = v));
+            List<String> languages = new ArrayList<String>();
+            languages.add("auto");
+            for (KeyboardLayout l : KeyboardLayout.ALL) languages.add(l.id);
+            addRenderableWidget(CycleButton.<String>builder(v -> {
+                        KeyboardLayout l = KeyboardLayout.byId(v);
+                        return l != null ? Component.literal(l.name) : Text.tr("resincontroller.keyboard_language.auto");
+                    })
+                    .withValues(languages).withInitialValue(c.keyboardLanguage)
+                    .create(right, y, w, h, Text.tr("resincontroller.option.keyboard_language"), (b, v) -> c.keyboardLanguage = v));
+        }
 
         addRenderableWidget(Button.builder(Text.tr("resincontroller.settings.buttons"),
-                b -> minecraft.setScreen(new BindingsScreen(this))).bounds(left, height - 27, w, h).build());
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(right, height - 27, w, h).build());
+                b -> minecraft.setScreen(new BindingsScreen(this))).bounds(left, bottom, w, h).build());
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(right, bottom, w, h).build());
     }
 
     @Override
@@ -74,9 +112,60 @@ public final class ControllerSettingsScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         g.drawCenteredString(font, title, width / 2, 10, Theme.TEXT);
         int x = width / 2 - 155;
-        Ui.heading(g, font, Text.tr("resincontroller.context.game"), x, playingY + 2, 310);
-        Ui.heading(g, font, Text.tr("resincontroller.context.screen"), x, menusY + 2, 310);
         card(g, x, top, 310, CARD_H);
+        // Over the two buttons, text included: draw what is queued, then lift the tabs above it.
+        g.flush();
+        g.pose().pushPose();
+        g.pose().translate(0f, 0f, 300f);
+        tabs(g);
+        g.pose().popPose();
+    }
+
+    int page() {
+        return page;
+    }
+
+    private void setPage(int p) {
+        if (p == page) return;
+        page = p;
+        rebuildWidgets();
+    }
+
+    /** LB and RB, like the tabs of the world creation screen. */
+    void switchPage(int by) {
+        setPage(Math.floorMod(page + by, 2));
+    }
+
+    /**
+     * The page tabs, drawn over their two buttons as one segmented control: the current page filled with the accent,
+     * the other one lit when hovered or selected. The bumpers that switch pages sit at its ends.
+     */
+    private void tabs(GuiGraphics g) {
+        ResinControllerClient client = ResinControllerClient.get();
+        int x = width / 2 - TAB_W, y = tabsY;
+        Ui.round(g, x - 2, y - 2, TAB_W * 2 + 4, TABS_H + 4, Theme.KEY_SPECIAL);
+        Button[] tabs = {playingTab, menusTab};
+        for (int i = 0; i < 2; i++) {
+            Button tab = tabs[i];
+            int tx = x + i * TAB_W, color;
+            if (i == page) {
+                Ui.round(g, tx, y, TAB_W, TABS_H, Theme.ACCENT);
+                color = Theme.ON_ACCENT;
+            } else if (tab.isHoveredOrFocused()) {
+                Ui.round(g, tx, y, TAB_W, TABS_H, Theme.KEY);
+                color = Theme.TEXT;
+            } else {
+                color = Theme.MUTED;
+            }
+            Component name = Text.tr(TAB_KEYS[i]);
+            g.drawString(font, name, tx + (TAB_W - font.width(name)) / 2, y + (TABS_H - 8) / 2 + 1, color, false);
+        }
+        if (client.controllerMode()) {
+            ai.resincore.resincontroller.core.input.Button lb = client.config.bindings.get(ai.resincore.resincontroller.core.binding.Action.TAB_PREVIOUS);
+            ai.resincore.resincontroller.core.input.Button rb = client.config.bindings.get(ai.resincore.resincontroller.core.binding.Action.TAB_NEXT);
+            if (lb != null) client.glyphs.draw(g, lb, x - 18, y + 2, 12);
+            if (rb != null) client.glyphs.draw(g, rb, x + TAB_W * 2 + 6, y + 2, 12);
+        }
     }
 
     /** The controller card: which pad is in use, and a live picture of its sticks, triggers and face buttons. */

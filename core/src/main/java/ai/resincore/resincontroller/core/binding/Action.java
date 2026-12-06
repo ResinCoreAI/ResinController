@@ -53,6 +53,9 @@ public enum Action {
     KEY_SHIFT(Context.KEYBOARD, Button.LEFT_STICK, null),
     KEY_SYMBOLS(Context.KEYBOARD, Button.RIGHT_STICK, null),
     KEY_ENTER(Context.KEYBOARD, Button.START, null),
+    /** Tab: completes commands and player names in chat. */
+    KEY_TAB(Context.KEYBOARD, Button.RIGHT_TRIGGER, null),
+    KEY_LANGUAGE(Context.KEYBOARD, Button.LEFT_TRIGGER, null),
     KEY_CARET_LEFT(Context.KEYBOARD, Button.LEFT_BUMPER, null),
     KEY_CARET_RIGHT(Context.KEYBOARD, Button.RIGHT_BUMPER, null),
     KEY_CLOSE(Context.KEYBOARD, Button.B, null);

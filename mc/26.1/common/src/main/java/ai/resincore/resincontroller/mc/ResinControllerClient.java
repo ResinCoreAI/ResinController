@@ -44,6 +44,7 @@ public final class ResinControllerClient {
 
     /** Shaped readings of the movement and camera sticks for this frame (after swap, deadzone and curve). */
     final float[] move = new float[2], look = new float[2];
+    private final GameGuide guide = new GameGuide(this);
     private boolean controllerMode;
     private long lastFrame;
     private Screen lastScreen;
@@ -219,12 +220,20 @@ public final class ResinControllerClient {
 
     /** Drawn after a screen and its tooltips: cursor, hint bar and keyboard. */
     public void render(GuiGraphicsExtractor g, Screen screen) {
-        if (!controllerMode || mc.getOverlay() != null) return;
+        if (mc.getOverlay() != null) return;
+        // The button hints stay up while a controller is connected, even after the mouse took over.
+        boolean pad = controllers.active() != null;
+        if (!controllerMode && !pad) return;
         // Since 1.21.6 the GUI is drawn in layers ("strata"); a new one goes over the screen and its tooltip.
         g.nextStratum();
-        if (keyboard.isOpen()) keyboard.render(g, screen);
+        if (controllerMode && keyboard.isOpen()) keyboard.render(g, screen);
         if (config.hints) hints.render(g, screen);
-        if (!keyboard.isOpen()) screens.renderCursor(g);
+        if (controllerMode && !keyboard.isOpen()) screens.renderCursor(g);
+    }
+
+    /** From the end of the HUD: the in-game controller guide, while the controller is in use. */
+    public void renderGuide(GuiGraphicsExtractor g) {
+        if (controllerMode && config.guide) guide.render(g);
     }
 
     /** From the end of KeyboardInput.tick: adds the movement stick to the player's input. */

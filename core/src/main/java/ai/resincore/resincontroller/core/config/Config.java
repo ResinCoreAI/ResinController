@@ -4,6 +4,7 @@ package ai.resincore.resincontroller.core.config;
 
 import ai.resincore.resincontroller.core.Log;
 import ai.resincore.resincontroller.core.binding.Bindings;
+import ai.resincore.resincontroller.core.ui.KeyboardLayout;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -21,6 +22,11 @@ public final class Config {
     public float lookVerticalRatio = 0.65f;
     /** Response curve exponent for the camera stick; higher is finer near the centre. */
     public float lookCurve = 2f;
+    /**
+     * How the controller moves around menus. Off (the default): the sticks and D-pad jump between buttons, slots and
+     * list rows, and a frame shows which one is selected. On: a free pointer, like a mouse.
+     */
+    public boolean pointer = false;
     public float cursorSpeed = 1f;
     public float deadzone = 0.15f;
     public float triggerThreshold = 0.4f;
@@ -32,7 +38,11 @@ public final class Config {
     public GlyphStyle glyphs = GlyphStyle.AUTO;
     /** Open the on-screen keyboard by itself for chat, signs, books and clicked text fields. */
     public boolean keyboardAuto = true;
+    /** On-screen keyboard language: "auto" follows the Windows input language (or the game's), else a layout id. */
+    public String keyboardLanguage = "auto";
     public boolean hints = true;
+    /** While playing, a short list of what the buttons do right now (Break, Place, Jump...). */
+    public boolean guide = true;
     public final Bindings bindings = new Bindings();
 
     public static Config load(Path file) {
@@ -52,6 +62,7 @@ public final class Config {
         c.lookSensitivity = f(p, "look.sensitivity", c.lookSensitivity, 0.1f, 3f);
         c.lookVerticalRatio = f(p, "look.vertical_ratio", c.lookVerticalRatio, 0.2f, 1.5f);
         c.lookCurve = f(p, "look.curve", c.lookCurve, 1f, 3f);
+        c.pointer = b(p, "menus.pointer", c.pointer);
         c.cursorSpeed = f(p, "cursor.speed", c.cursorSpeed, 0.2f, 3f);
         c.deadzone = f(p, "deadzone", c.deadzone, 0f, 0.6f);
         c.triggerThreshold = f(p, "trigger.threshold", c.triggerThreshold, 0.05f, 0.95f);
@@ -60,7 +71,10 @@ public final class Config {
         c.rumble = b(p, "rumble", c.rumble);
         c.rumbleStrength = f(p, "rumble.strength", c.rumbleStrength, 0f, 1f);
         c.keyboardAuto = b(p, "keyboard.auto", c.keyboardAuto);
+        String lang = p.getProperty("keyboard.language", c.keyboardLanguage).trim().toLowerCase(java.util.Locale.ROOT);
+        c.keyboardLanguage = KeyboardLayout.byId(lang) != null ? lang : "auto";
         c.hints = b(p, "hints", c.hints);
+        c.guide = b(p, "guide", c.guide);
         try {
             c.glyphs = GlyphStyle.valueOf(p.getProperty("glyphs", c.glyphs.name()).trim().toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException ignored) {
@@ -75,6 +89,7 @@ public final class Config {
         p.setProperty("look.sensitivity", Float.toString(lookSensitivity));
         p.setProperty("look.vertical_ratio", Float.toString(lookVerticalRatio));
         p.setProperty("look.curve", Float.toString(lookCurve));
+        p.setProperty("menus.pointer", Boolean.toString(pointer));
         p.setProperty("cursor.speed", Float.toString(cursorSpeed));
         p.setProperty("deadzone", Float.toString(deadzone));
         p.setProperty("trigger.threshold", Float.toString(triggerThreshold));
@@ -83,7 +98,9 @@ public final class Config {
         p.setProperty("rumble", Boolean.toString(rumble));
         p.setProperty("rumble.strength", Float.toString(rumbleStrength));
         p.setProperty("keyboard.auto", Boolean.toString(keyboardAuto));
+        p.setProperty("keyboard.language", keyboardLanguage);
         p.setProperty("hints", Boolean.toString(hints));
+        p.setProperty("guide", Boolean.toString(guide));
         p.setProperty("glyphs", glyphs.name());
         bindings.save(p);
         OutputStream out = null;

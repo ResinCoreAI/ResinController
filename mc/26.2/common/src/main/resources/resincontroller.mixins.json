@@ -5,9 +5,11 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "AbstractContainerScreenAccessor",
+    "AbstractSliderButtonAccessor",
     "ClientInputAccessor",
     "CreateWorldScreenInvoker",
     "CreativeModeInventoryScreenAccessor",
+    "GuiMixin",
     "KeyboardHandlerInvoker",
     "KeyboardHandlerMixin",
     "KeyboardInputMixin",
