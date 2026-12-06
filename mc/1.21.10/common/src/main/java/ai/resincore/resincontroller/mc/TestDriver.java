@@ -258,6 +258,11 @@ final class TestDriver {
         wait(3);
         check("the next press stands up", () -> !mc.player.isShiftKeyDown());
         run(() -> client.config.sneakToggle = false);
+        // The guide with a button held: its glyph shows pressed.
+        press(Button.B, 4);
+        shot("2-guide-pressed");
+        release(Button.B);
+        wait(3);
 
         // The game's Options get a "Controller..." button in a row of its own, clear of the others.
         run(() -> mc.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(null, mc.options)));
