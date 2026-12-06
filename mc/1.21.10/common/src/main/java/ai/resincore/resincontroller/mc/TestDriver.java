@@ -249,6 +249,16 @@ final class TestDriver {
         wait(3);
         check("START resumes", () -> mc.screen == null);
 
+        // Sneak set to toggle: one press keeps sneaking, the next one stands up.
+        run(() -> client.config.sneakToggle = true);
+        tap(Button.B);
+        wait(3);
+        check("toggle sneak stays on after the button is let go", () -> mc.player.isShiftKeyDown());
+        tap(Button.B);
+        wait(3);
+        check("the next press stands up", () -> !mc.player.isShiftKeyDown());
+        run(() -> client.config.sneakToggle = false);
+
         // Settings and rebinding.
         run(() -> mc.setScreen(new ControllerSettingsScreen(null)));
         wait(10);
@@ -257,6 +267,17 @@ final class TestDriver {
         wait(3);
         check("RB switches the settings page", () -> mc.screen instanceof ControllerSettingsScreen && ((ControllerSettingsScreen) mc.screen).page() == 1);
         shot("6-settings-menus");
+        // The guide's own screen: RB picks the right side, the right stick moves it.
+        run(() -> mc.setScreen(new GuideScreen(null)));
+        wait(10);
+        final float[] rightX = new float[1];
+        run(() -> rightX[0] = client.config.guideRightX);
+        tap(Button.RIGHT_BUMPER);
+        hold(Axis.RIGHT_X, -1f, 12);
+        wait(2);
+        check("the right stick moves the chosen side of the guide", () -> client.config.guideRightX < rightX[0] - 0.1f);
+        shot("6-guide");
+        run(() -> client.config.resetGuidePlace());
         run(() -> {
             BindingsScreen s = new BindingsScreen(null);
             mc.setScreen(s);

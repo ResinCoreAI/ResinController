@@ -115,9 +115,18 @@ preprocessor (`//? if >=1.21.3`) can fold folders together later.
 - **Menu navigation**: the D-pad and left stick jump between widgets (focus mode, the default) or move a
   pointer (pointer mode, in settings). Moving keeps the column (or row) you came from, so up then down
   returns to the same button (`Snap.Lane`); left and right never jump to a wide button above or below.
-- **In-game guide**: a small list of the main controls at the top left while playing with the
-  controller, changing with the held item (eat, drink, aim, block); on by default, a setting turns it off.
-  Hooked after the HUD (`Gui.render`; `Hud.extractRenderState` since 26.2).
+- **In-game guide**: what the buttons do right now while playing with the controller, changing with
+  what the player looks at and holds (break, place, eat, drink, aim, block, swim up...). Split over two
+  panels like the controller's hands (left trigger, bumper, stick and D-pad on the left, the rest on the
+  right, icons on the outer edge), or all on one side. Settings (Controller -> Playing -> Guide layout):
+  on/off, layout, size 50-200 %, background opacity, button names on/off, hide when idle. The layout
+  screen shows the guide where it will be: drag a side with the mouse and scroll to resize, or pick a
+  side with LB/RB and move it with the right stick. Positions are stored as fractions of the free room
+  (`GuideLayout.place/frac`), so they survive window and GUI-scale changes. Hooked after the HUD
+  (`Gui.render`; `Hud.extractRenderState` since 26.2).
+- **Sneak and sprint: Hold or Toggle** (Playing page). Toggle latches the key until the next press,
+  keeps it through screens, and lets go when the mouse or keyboard takes over; the guide then says
+  "Stand up" / "Walk".
 - **Quick move** (shift-click) works on every version: up to 1.21.8 container screens read the
   physical shift key through `InputConstants.isKeyDown`, so a mixin there reports shift as held while
   the controller sends a quick-move click; from 1.21.9 shift travels in the click's modifiers.
@@ -199,7 +208,7 @@ Legacy Fabric and Ornithe for the versions Fabric itself doesn't reach.
 - `./gradlew :core:test` runs the core tests (bindings, snapping, keyboard, curves, glyphs).
   The glyph test writes `core/build/glyphs.png` so the icons can be looked at.
 - `./gradlew :mc-1.21.1-fabric:runClient -Presincontroller.test=true` (or `:mc-1.21.1-neoforge:runClient`)
-  runs the hands-free smoke test (29 checks): hidden window, sound off, a scripted virtual pad creates a superflat world,
+  runs the hands-free smoke test (32 checks): hidden window, sound off, a scripted virtual pad creates a superflat world,
   walks, looks, jumps, scrolls the hotbar, opens the inventory, snaps to slots, switches creative
   tabs, types in chat with the on-screen keyboard, opens the settings and rebinding screens, then
   quits. Every check logs PASS/FAIL; screenshots land in `run/screenshots/resincontroller-*.png`.

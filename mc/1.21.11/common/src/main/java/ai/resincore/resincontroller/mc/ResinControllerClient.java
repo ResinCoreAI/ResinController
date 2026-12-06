@@ -114,6 +114,7 @@ public final class ResinControllerClient {
         controllerMode = on;
         if (!on) {
             game.releaseAll();
+            game.forgetToggles();
             keyboard.close();
         } else if (mc.screen != null) {
             screens.onOpen(mc.screen);
@@ -229,6 +230,10 @@ public final class ResinControllerClient {
         if (controllerMode && keyboard.isOpen()) keyboard.render(g, screen);
         if (config.hints) hints.render(g, screen);
         if (controllerMode && !keyboard.isOpen()) screens.renderCursor(g);
+    }
+
+    GameGuide guide() {
+        return guide;
     }
 
     /** From the end of the HUD: the in-game controller guide, while the controller is in use. */

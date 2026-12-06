@@ -28,6 +28,8 @@ final class GameInput {
     private final Map<String, KeyMapping> mappings = new HashMap<String, KeyMapping>();
     private int mappingCount = -1;
     private final Set<Action> held = EnumSet.noneOf(Action.class);
+    /** Sneak and sprint switched on with one press, when they are set to toggle. */
+    private final Set<Action> latched = EnumSet.noneOf(Action.class);
     private int lastHurtTime;
     private float lastHealth = -1f;
 
@@ -55,6 +57,16 @@ final class GameInput {
             if (a.keyMapping == null) continue;
             KeyMapping km = mapping(a.keyMapping);
             if (km == null) continue;
+            if (toggles(a)) {
+                // One press on, the next one off; the key stays held in between.
+                if (b.pressed(a, t) && !latched.remove(a)) latched.add(a);
+                boolean on = latched.contains(a);
+                if (on && !km.isDown()) km.setDown(true);
+                else if (!on && held.contains(a)) km.setDown(false);
+                if (on) held.add(a);
+                else held.remove(a);
+                continue;
+            }
             if (b.pressed(a, t)) {
                 km.setDown(true);
                 KeyMappingAccessor acc = (KeyMappingAccessor) km;
@@ -89,6 +101,15 @@ final class GameInput {
         }
     }
 
+    private boolean toggles(Action a) {
+        return a == Action.SNEAK ? client.config.sneakToggle : a == Action.SPRINT && client.config.sprintToggle;
+    }
+
+    /** True while sneak or sprint is switched on by a toggle press. */
+    boolean latched(Action a) {
+        return latched.contains(a);
+    }
+
     private static void scrollHotbar(LocalPlayer player, int by) {
         player.getInventory().selected = Math.floorMod(player.getInventory().selected + by, 9);
     }
@@ -100,6 +121,11 @@ final class GameInput {
             if (km != null) km.setDown(false);
         }
         held.clear();
+    }
+
+    /** Switches toggled sneak and sprint off (the mouse and keyboard took over); a screen opening keeps them. */
+    void forgetToggles() {
+        latched.clear();
     }
 
     /** Adds the movement stick to the keyboard's input, from the end of KeyboardInput.tick. */

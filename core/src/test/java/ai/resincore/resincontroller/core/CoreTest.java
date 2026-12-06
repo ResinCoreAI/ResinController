@@ -7,6 +7,7 @@ import ai.resincore.resincontroller.core.binding.Bindings;
 import ai.resincore.resincontroller.core.binding.Context;
 import ai.resincore.resincontroller.core.config.Config;
 import ai.resincore.resincontroller.core.config.GlyphStyle;
+import ai.resincore.resincontroller.core.config.GuideLayout;
 import ai.resincore.resincontroller.core.input.Button;
 import ai.resincore.resincontroller.core.input.ButtonTracker;
 import ai.resincore.resincontroller.core.input.GamepadState;
@@ -277,5 +278,30 @@ class CoreTest {
         assertEquals(Direction.LEFT, s.update(-0.8f, 0.1f, 500));
         s.reset();
         assertEquals(Direction.LEFT, s.update(-0.8f, 0.1f, 510), "reset starts over");
+    }
+
+    @Test
+    void guideSplitsLikeTheController(@TempDir Path dir) {
+        assertEquals(0, GuideLayout.SPLIT.side(Button.LEFT_TRIGGER));
+        assertEquals(0, GuideLayout.SPLIT.side(Button.LEFT_STICK));
+        assertEquals(1, GuideLayout.SPLIT.side(Button.RIGHT_TRIGGER));
+        assertEquals(1, GuideLayout.SPLIT.side(Button.A));
+        assertEquals(0, GuideLayout.LEFT.side(Button.A), "one side takes everything");
+        assertEquals(1, GuideLayout.RIGHT.side(Button.LEFT_TRIGGER));
+        assertEquals(4, GuideLayout.place(0f, 400, 100, 4), "against the start edge");
+        assertEquals(296, GuideLayout.place(1f, 400, 100, 4), "against the end edge");
+        assertEquals(0.5f, GuideLayout.frac(GuideLayout.place(0.5f, 400, 100, 4), 400, 100, 4), 0.01f);
+        Config c = new Config();
+        c.guideLayout = GuideLayout.RIGHT;
+        c.guideScale = 1.5f;
+        c.guideRightY = 0.2f;
+        c.save(dir.resolve("c.properties"));
+        Config back = Config.load(dir.resolve("c.properties"));
+        assertEquals(GuideLayout.RIGHT, back.guideLayout);
+        assertEquals(1.5f, back.guideScale, 0.001f);
+        assertEquals(0.2f, back.guideRightY, 0.001f);
+        back.resetGuidePlace();
+        assertEquals(GuideLayout.SPLIT, back.guideLayout);
+        assertEquals(1f, back.guideScale, 0.001f);
     }
 }

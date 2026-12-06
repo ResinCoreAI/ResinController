@@ -293,6 +293,10 @@ final class ScreenInput {
 
     /** Creative tabs, or the tab bar of screens like world creation. */
     private void switchTab(Screen screen, int by) {
+        if (screen instanceof GuideScreen) {
+            ((GuideScreen) screen).switchSide(by);
+            return;
+        }
         if (screen instanceof ControllerSettingsScreen) {
             ((ControllerSettingsScreen) screen).switchPage(by);
             return;

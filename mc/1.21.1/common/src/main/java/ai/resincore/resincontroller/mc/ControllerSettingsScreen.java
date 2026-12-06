@@ -32,7 +32,7 @@ public final class ControllerSettingsScreen extends Screen {
     }
 
     /** Layout: title, controller card, page tabs, one page of options, with Buttons and Done at the bottom. */
-    private static final int CARD_H = 38, ROW = 22, TABS_H = 16, TAB_W = 72, CONTENT_H = CARD_H + 8 + TABS_H + 8 + 4 * ROW + 6 + 20;
+    private static final int CARD_H = 38, ROW = 22, TABS_H = 16, TAB_W = 72, CONTENT_H = CARD_H + 8 + TABS_H + 8 + 5 * ROW + 6 + 20;
     /** 0: Playing, 1: Menus. Kept while the screen is rebuilt. */
     private int page;
     private int top, tabsY;
@@ -56,7 +56,7 @@ public final class ControllerSettingsScreen extends Screen {
 
         int y = tabsY + TABS_H + 8;
         // Buttons and Done follow the options, at the same place on both pages; low screens push them to the edge.
-        int bottom = Math.min(height - 27, y + 4 * ROW + 6);
+        int bottom = Math.min(height - 27, y + 5 * ROW + 6);
         if (page == 0) {
             addRenderableWidget(new Slider(left, y, w, h, "look_sensitivity", 0.1f, 3f, c.lookSensitivity, v -> c.lookSensitivity = v));
             addRenderableWidget(new Slider(right, y, w, h, "deadzone", 0f, 0.5f, c.deadzone, v -> c.deadzone = v));
@@ -70,8 +70,17 @@ public final class ControllerSettingsScreen extends Screen {
                     Text.tr("resincontroller.option.rumble"), (b, v) -> c.rumble = v));
             addRenderableWidget(new Slider(right, y, w, h, "rumble_strength", 0f, 1f, c.rumbleStrength, v -> c.rumbleStrength = v));
             y += ROW;
+            addRenderableWidget(CycleButton.<Boolean>builder(v -> Text.tr(v ? "resincontroller.press.toggle" : "resincontroller.press.hold"))
+                    .withValues(Boolean.FALSE, Boolean.TRUE).withInitialValue(c.sneakToggle)
+                    .create(left, y, w, h, Text.tr("resincontroller.option.sneak_mode"), (b, v) -> c.sneakToggle = v));
+            addRenderableWidget(CycleButton.<Boolean>builder(v -> Text.tr(v ? "resincontroller.press.toggle" : "resincontroller.press.hold"))
+                    .withValues(Boolean.FALSE, Boolean.TRUE).withInitialValue(c.sprintToggle)
+                    .create(right, y, w, h, Text.tr("resincontroller.option.sprint_mode"), (b, v) -> c.sprintToggle = v));
+            y += ROW;
             addRenderableWidget(CycleButton.onOffBuilder(c.guide).create(left, y, w, h,
                     Text.tr("resincontroller.option.guide"), (b, v) -> c.guide = v));
+            addRenderableWidget(Button.builder(Text.tr("resincontroller.option.guide_edit"),
+                    b -> minecraft.setScreen(new GuideScreen(this))).bounds(right, y, w, h).build());
         } else {
             final Slider cursorSpeed = new Slider(right, y, w, h, "cursor_speed", 0.2f, 3f, c.cursorSpeed, v -> c.cursorSpeed = v);
             cursorSpeed.active = c.pointer;
@@ -222,9 +231,16 @@ public final class ControllerSettingsScreen extends Screen {
         private final String key;
         private final float min, max;
         private final Consumer<Float> setter;
+        private final boolean percent;
 
         Slider(int x, int y, int w, int h, String key, float min, float max, float current, Consumer<Float> setter) {
+            this(x, y, w, h, key, min, max, current, setter, false);
+        }
+
+        /** {@code percent}: show the value as a percentage (1 = 100%). */
+        Slider(int x, int y, int w, int h, String key, float min, float max, float current, Consumer<Float> setter, boolean percent) {
             super(x, y, w, h, Component.empty(), (current - min) / (max - min));
+            this.percent = percent;
             this.key = key;
             this.min = min;
             this.max = max;
@@ -238,7 +254,8 @@ public final class ControllerSettingsScreen extends Screen {
 
         @Override
         protected void updateMessage() {
-            setMessage(Text.tr("resincontroller.option." + key, String.format(Locale.ROOT, "%.2f", current())));
+            String v = percent ? Math.round(current() * 100f) + "%" : String.format(Locale.ROOT, "%.2f", current());
+            setMessage(Text.tr("resincontroller.option." + key, v));
         }
 
         @Override

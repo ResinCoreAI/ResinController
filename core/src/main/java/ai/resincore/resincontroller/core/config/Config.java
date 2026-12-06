@@ -33,6 +33,8 @@ public final class Config {
     public boolean invertY = false;
     /** Left-handed layout: move on the right stick, look on the left. */
     public boolean swapSticks = false;
+    /** Sneak and sprint: false holds them while the button is down, true switches them on and off with a press. */
+    public boolean sneakToggle = false, sprintToggle = false;
     public boolean rumble = true;
     public float rumbleStrength = 1f;
     public GlyphStyle glyphs = GlyphStyle.AUTO;
@@ -43,7 +45,28 @@ public final class Config {
     public boolean hints = true;
     /** While playing, a short list of what the buttons do right now (Break, Place, Jump...). */
     public boolean guide = true;
+    public GuideLayout guideLayout = GuideLayout.SPLIT;
+    /** Size of the guide; 1 is the normal size. */
+    public float guideScale = 1f;
+    /** How solid the guide's background is, 0 (none) to 1. */
+    public float guideOpacity = 0.6f;
+    /** Show what each button does next to it; off leaves only the button icons. */
+    public boolean guideLabels = true;
+    /** Hide the guide a few seconds after what it says last changed. */
+    public boolean guideAutoHide = false;
+    /** Where the two panels sit: 0 against the left (top) edge, 1 against the right (bottom) edge. */
+    public float guideLeftX = 0f, guideLeftY = 0.45f, guideRightX = 1f, guideRightY = 0.45f;
     public final Bindings bindings = new Bindings();
+
+    /** Puts the guide back where it starts: both sides, normal size, half-way down. */
+    public void resetGuidePlace() {
+        guideLayout = GuideLayout.SPLIT;
+        guideScale = 1f;
+        guideLeftX = 0f;
+        guideLeftY = 0.45f;
+        guideRightX = 1f;
+        guideRightY = 0.45f;
+    }
 
     public static Config load(Path file) {
         Config c = new Config();
@@ -68,6 +91,8 @@ public final class Config {
         c.triggerThreshold = f(p, "trigger.threshold", c.triggerThreshold, 0.05f, 0.95f);
         c.invertY = b(p, "look.invert_y", c.invertY);
         c.swapSticks = b(p, "sticks.swap", c.swapSticks);
+        c.sneakToggle = b(p, "sneak.toggle", c.sneakToggle);
+        c.sprintToggle = b(p, "sprint.toggle", c.sprintToggle);
         c.rumble = b(p, "rumble", c.rumble);
         c.rumbleStrength = f(p, "rumble.strength", c.rumbleStrength, 0f, 1f);
         c.keyboardAuto = b(p, "keyboard.auto", c.keyboardAuto);
@@ -75,6 +100,19 @@ public final class Config {
         c.keyboardLanguage = KeyboardLayout.byId(lang) != null ? lang : "auto";
         c.hints = b(p, "hints", c.hints);
         c.guide = b(p, "guide", c.guide);
+        try {
+            c.guideLayout = GuideLayout.valueOf(p.getProperty("guide.layout", c.guideLayout.name()).trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException ignored) {
+            // keep SPLIT
+        }
+        c.guideScale = f(p, "guide.scale", c.guideScale, 0.5f, 2f);
+        c.guideOpacity = f(p, "guide.opacity", c.guideOpacity, 0f, 1f);
+        c.guideLabels = b(p, "guide.labels", c.guideLabels);
+        c.guideAutoHide = b(p, "guide.autohide", c.guideAutoHide);
+        c.guideLeftX = f(p, "guide.left.x", c.guideLeftX, 0f, 1f);
+        c.guideLeftY = f(p, "guide.left.y", c.guideLeftY, 0f, 1f);
+        c.guideRightX = f(p, "guide.right.x", c.guideRightX, 0f, 1f);
+        c.guideRightY = f(p, "guide.right.y", c.guideRightY, 0f, 1f);
         try {
             c.glyphs = GlyphStyle.valueOf(p.getProperty("glyphs", c.glyphs.name()).trim().toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException ignored) {
@@ -95,12 +133,23 @@ public final class Config {
         p.setProperty("trigger.threshold", Float.toString(triggerThreshold));
         p.setProperty("look.invert_y", Boolean.toString(invertY));
         p.setProperty("sticks.swap", Boolean.toString(swapSticks));
+        p.setProperty("sneak.toggle", Boolean.toString(sneakToggle));
+        p.setProperty("sprint.toggle", Boolean.toString(sprintToggle));
         p.setProperty("rumble", Boolean.toString(rumble));
         p.setProperty("rumble.strength", Float.toString(rumbleStrength));
         p.setProperty("keyboard.auto", Boolean.toString(keyboardAuto));
         p.setProperty("keyboard.language", keyboardLanguage);
         p.setProperty("hints", Boolean.toString(hints));
         p.setProperty("guide", Boolean.toString(guide));
+        p.setProperty("guide.layout", guideLayout.name());
+        p.setProperty("guide.scale", Float.toString(guideScale));
+        p.setProperty("guide.opacity", Float.toString(guideOpacity));
+        p.setProperty("guide.labels", Boolean.toString(guideLabels));
+        p.setProperty("guide.autohide", Boolean.toString(guideAutoHide));
+        p.setProperty("guide.left.x", Float.toString(guideLeftX));
+        p.setProperty("guide.left.y", Float.toString(guideLeftY));
+        p.setProperty("guide.right.x", Float.toString(guideRightX));
+        p.setProperty("guide.right.y", Float.toString(guideRightY));
         p.setProperty("glyphs", glyphs.name());
         bindings.save(p);
         OutputStream out = null;
