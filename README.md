@@ -9,7 +9,9 @@ Play Minecraft Java Edition with a gamepad. Client side only; it needs no other 
 - Every button can be rebound, in game, with the controller.
 - Button icons match your pad: Xbox, PlayStation, Nintendo or generic.
 - Stream overlay, off until you turn it on: a live picture of your controller in a corner of the screen for streams
-  and videos. Buttons light up, sticks move, triggers fill, and a counter can show how many presses there have been.
+  and videos. It is drawn like the pad you hold (Xbox, PlayStation or Nintendo style, dark or white): held buttons
+  light up and sink, sticks move, triggers slide in, a press effect can burst round each press, and a counter can
+  show how many presses there have been.
   Controller and button skins are PNGs in `config/resincontroller-skins` (Controller settings > Stream > Skins
   folder makes examples to start from).
 

@@ -270,6 +270,7 @@ final class TestDriver {
             client.config.streamOverlay = true;
             client.config.streamCounter = true;
             client.config.streamCounterEach = true;
+            client.config.streamPressFx = true;
             client.stream.counter.reset();
         });
         wait(2);
@@ -284,7 +285,8 @@ final class TestDriver {
             pad.state.setAxis(Axis.LEFT_X, 0.8f);
             pad.state.setTrigger(Axis.RIGHT_TRIGGER, 0.6f);
         });
-        press(Button.B, 4);
+        // Shot soon after the press, so the press effect is still on.
+        press(Button.B, 2);
         shot("2-stream");
         release(Button.B);
         run(() -> {
@@ -305,6 +307,7 @@ final class TestDriver {
             client.config.streamOverlay = false;
             client.config.streamCounter = false;
             client.config.streamCounterEach = false;
+            client.config.streamPressFx = false;
             client.config.streamSkin = "dark";
             client.config.streamButtons = "auto";
             client.stream.counter.reset();

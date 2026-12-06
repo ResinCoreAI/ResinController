@@ -4,7 +4,6 @@ package ai.resincore.resincontroller.core;
 
 import ai.resincore.resincontroller.core.config.Config;
 import ai.resincore.resincontroller.core.glyph.Canvas;
-import ai.resincore.resincontroller.core.glyph.GlyphAtlas;
 import ai.resincore.resincontroller.core.glyph.Png;
 import ai.resincore.resincontroller.core.input.Axis;
 import ai.resincore.resincontroller.core.input.Button;
@@ -12,6 +11,7 @@ import ai.resincore.resincontroller.core.input.GamepadState;
 import ai.resincore.resincontroller.core.input.PadType;
 import ai.resincore.resincontroller.core.stream.PressCounter;
 import ai.resincore.resincontroller.core.stream.StreamLayout;
+import ai.resincore.resincontroller.core.stream.StreamParts;
 import ai.resincore.resincontroller.core.stream.StreamSkins;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -174,25 +174,45 @@ class StreamTest {
         assertEquals(2f, back.streamScale);
     }
 
-    /** Pictures of the overlay, to look at: core/build/stream-*.png. */
+    @Test
+    void builtInControllersHaveEveryPart() {
+        for (String colour : new String[]{StreamSkins.DARK, StreamSkins.WHITE}) {
+            for (PadType t : PadType.values()) {
+                java.util.Map<String, StreamParts.Part> set = StreamParts.set(colour, t);
+                assertTrue(set.containsKey("body"), colour + " " + t);
+                for (Button b : Button.values()) {
+                    // Every button lights when held; the Xbox D-pad arms are part of "dpad" at rest.
+                    assertNotNull(StreamParts.get(colour, t, b.id, true, 1f), colour + " " + t + " " + b.id);
+                    if (!(b.isDpad() && t != PadType.PLAYSTATION)) assertNotNull(StreamParts.get(colour, t, b.id, false, 1f), b.id);
+                }
+                for (StreamParts.Part p : set.values()) {
+                    assertTrue(p.x >= 0 && p.y >= 0 && p.x + p.w <= StreamLayout.W + 0.01f && p.y + p.h <= StreamLayout.H + 0.01f);
+                }
+            }
+        }
+        assertEquals(StreamParts.PRESS_FRAMES, StreamParts.press().length);
+        assertTrue(StreamSkins.realParts(StreamSkins.WHITE, StreamSkins.AUTO));
+        assertFalse(StreamSkins.realParts(StreamSkins.WHITE, "playstation"));
+        assertFalse(StreamSkins.realParts(StreamSkins.NONE, StreamSkins.AUTO));
+    }
+
+    /** Pictures of the overlay, to look at: core/build/stream-preview.png, at rest and with buttons held. */
     @Test
     void preview() throws Exception {
-        StreamSkins skins = new StreamSkins(Paths.get("build/no-skins"));
-        String[] bodies = {StreamSkins.DARK, StreamSkins.WHITE};
-        PadType[] types = {PadType.XBOX, PadType.PLAYSTATION};
+        String[] colours = {StreamSkins.DARK, StreamSkins.WHITE};
+        PadType[] types = {PadType.XBOX, PadType.PLAYSTATION, PadType.NINTENDO};
         int k = StreamSkins.RES, w = StreamLayout.W * k, h = StreamLayout.H * k;
-        Canvas sheet = new Canvas(w * 2, h * 2);
-        for (int row = 0; row < 2; row++) {
-            for (int col = 0; col < 2; col++) {
-                StreamLayout l = StreamLayout.standard(types[col]);
-                Canvas body = skins.body(bodies[row], types[col], 1f);
-                blit(sheet, body, col * w, row * h, w, h);
-                for (Button b : Button.values()) {
-                    float[] p = l.place(b);
-                    boolean pressed = b == Button.A || b == Button.RIGHT_TRIGGER || b == Button.DPAD_LEFT;
-                    Canvas g = GlyphAtlas.glyph(b, types[col], pressed);
-                    int s = Math.round(p[2] * k);
-                    blit(sheet, g, col * w + Math.round((p[0] - p[2] / 2) * k), row * h + Math.round((p[1] - p[2] / 2) * k), s, s);
+        Canvas sheet = new Canvas(w * 4, h * 3);
+        for (int row = 0; row < types.length; row++) {
+            for (int col = 0; col < 4; col++) {
+                boolean held = col % 2 == 1;
+                for (String id : StreamParts.ORDER) {
+                    boolean down = held && (id.equals("a") || id.equals("rt") || id.equals("left") || id.equals("lb") || id.equals("rs"));
+                    StreamParts.Part p = StreamParts.get(colours[col / 2], types[row], id, down, 1f);
+                    if (p == null) continue;
+                    float dy = down && id.equals("rt") ? StreamParts.TRIGGER_TRAVEL : 0f;
+                    float dx = held && id.equals("ls") ? StreamParts.STICK_TRAVEL : 0f;
+                    blit(sheet, p.image, col * w + Math.round((p.x + dx) * k), row * h + Math.round((p.y + dy) * k), p.image.width, p.image.height);
                 }
             }
         }

@@ -21,6 +21,7 @@ tasks.withType<JavaCompile>().configureEach {
 // The core, the GLFW backend and the Minecraft code shared by every loader of this version all compile into this jar.
 sourceSets.main {
     java.srcDir("../../../core/src/main/java")
+    resources.srcDir("../../../core/src/main/resources")
     java.srcDir("../../../backend-glfw/src/main/java")
     java.srcDir("../common/src/main/java")
     resources.srcDir("../common/src/main/resources")

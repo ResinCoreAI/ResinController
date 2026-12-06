@@ -168,6 +168,7 @@
   "resincontroller.option.stream_buttons": "Buttons",
   "resincontroller.option.stream_sticks": "Stick movement",
   "resincontroller.option.stream_triggers": "Trigger pull",
+  "resincontroller.option.stream_fx": "Press effect",
   "resincontroller.option.stream_counter": "Press counter",
   "resincontroller.option.stream_counter_each": "Count per button",
   "resincontroller.option.stream_size": "Size: %s",

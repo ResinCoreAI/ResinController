@@ -10,11 +10,11 @@ import java.util.Properties;
 
 /**
  * Where each button sits on the stream overlay's controller picture, on a {@link #W} x {@link #H} grid (GUI pixels
- * at size 1). Xbox and Nintendo pads put the left stick above the D-pad, PlayStation pads put the sticks side by side
- * at the bottom. A custom skin can move any button with a {@code layout.properties} file.
+ * at size 1). Xbox and Nintendo pads put the left stick above the D-pad, PlayStation pads put the D-pad and face
+ * buttons level and the sticks side by side below. A custom skin can move any button with a {@code layout.properties} file.
  */
 public final class StreamLayout {
-    public static final int W = 120, H = 80;
+    public static final int W = 120, H = 100;
 
     /** Per button: centre x, centre y, size. */
     private final float[][] places = new float[Button.values().length][];
@@ -23,37 +23,49 @@ public final class StreamLayout {
 
     public static StreamLayout standard(PadType type) {
         StreamLayout l = new StreamLayout();
-        l.set(Button.LEFT_TRIGGER, 22, 7, 10);
-        l.set(Button.RIGHT_TRIGGER, 98, 7, 10);
-        l.set(Button.LEFT_BUMPER, 22, 19, 10);
-        l.set(Button.RIGHT_BUMPER, 98, 19, 10);
-        l.set(Button.Y, 90, 30, 9);
-        l.set(Button.X, 82, 38, 9);
-        l.set(Button.B, 98, 38, 9);
-        l.set(Button.A, 90, 46, 9);
+        // Matches the built-in pictures (StreamParts): shoulders on top, then the face of the pad.
         if (type == PadType.PLAYSTATION) {
-            l.dpad(30, 38);
-            l.set(Button.LEFT_STICK, 45, 59, 18);
-            l.set(Button.RIGHT_STICK, 75, 59, 18);
-            l.set(Button.BACK, 46, 30, 7);
-            l.set(Button.START, 74, 30, 7);
-            l.set(Button.GUIDE, 60, 44, 8);
+            l.shoulders(26);
+            l.dpad(22.6f, 43, 6.4f, 6.8f);
+            l.face(97.4f, 43);
+            l.set(Button.LEFT_STICK, 42, 62, 14);
+            l.set(Button.RIGHT_STICK, 78, 62, 14);
+            l.set(Button.BACK, 32.4f, 27, 4.4f);
+            l.set(Button.START, 87.6f, 27, 4.4f);
+            l.set(Button.GUIDE, 60, 66.5f, 6);
         } else {
-            l.set(Button.LEFT_STICK, 30, 38, 18);
-            l.dpad(44, 58);
-            l.set(Button.RIGHT_STICK, 76, 58, 18);
-            l.set(Button.BACK, 51, 36, 7);
-            l.set(Button.GUIDE, 60, 29, 9);
-            l.set(Button.START, 69, 36, 7);
+            l.shoulders(27);
+            l.dpad(45, 62, 5.6f, 5.6f);
+            l.face(89, 42);
+            l.set(Button.LEFT_STICK, 31, 42, 14);
+            l.set(Button.RIGHT_STICK, 75, 62, 14);
+            l.set(Button.BACK, 51, 42, 4.8f);
+            l.set(Button.START, 69, 42, 4.8f);
+            l.set(Button.GUIDE, 60, 28.5f, 8.8f);
         }
         return l;
     }
 
-    private void dpad(float cx, float cy) {
-        set(Button.DPAD_UP, cx, cy - 7, 8);
-        set(Button.DPAD_DOWN, cx, cy + 7, 8);
-        set(Button.DPAD_LEFT, cx - 7, cy, 8);
-        set(Button.DPAD_RIGHT, cx + 7, cy, 8);
+    private void shoulders(float x) {
+        set(Button.LEFT_TRIGGER, x, 10, 9);
+        set(Button.RIGHT_TRIGGER, W - x, 10, 9);
+        set(Button.LEFT_BUMPER, x, 19, 8);
+        set(Button.RIGHT_BUMPER, W - x, 19, 8);
+    }
+
+    private void face(float cx, float cy) {
+        float gap = 8.2f, size = 7.8f;
+        set(Button.Y, cx, cy - gap, size);
+        set(Button.X, cx - gap, cy, size);
+        set(Button.B, cx + gap, cy, size);
+        set(Button.A, cx, cy + gap, size);
+    }
+
+    private void dpad(float cx, float cy, float arm, float size) {
+        set(Button.DPAD_UP, cx, cy - arm, size);
+        set(Button.DPAD_DOWN, cx, cy + arm, size);
+        set(Button.DPAD_LEFT, cx - arm, cy, size);
+        set(Button.DPAD_RIGHT, cx + arm, cy, size);
     }
 
     private void set(Button b, float x, float y, float size) {

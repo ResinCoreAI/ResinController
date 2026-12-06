@@ -19,6 +19,7 @@ tasks.withType<JavaCompile>().configureEach {
 
 sourceSets.main {
     java.srcDir("../../../core/src/main/java")
+    resources.srcDir("../../../core/src/main/resources")
     java.srcDir("../../../backend-sdl/src/main/java")
     java.srcDir("../common/src/main/java")
     resources.srcDir("../common/src/main/resources")

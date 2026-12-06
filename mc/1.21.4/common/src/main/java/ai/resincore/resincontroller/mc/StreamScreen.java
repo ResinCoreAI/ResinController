@@ -44,11 +44,14 @@ public final class StreamScreen extends Screen {
         final Config c = config();
         final StreamHud hud = ResinControllerClient.get().stream;
         int left = width / 2 - W - 5, right = width / 2 + 5;
-        int y = Math.max(36, (height - 7 * ROW) / 2 + 8);
-        addRenderableWidget(CycleButton.onOffBuilder(c.streamOverlay).create(left, y, W, H,
+        int y = Math.max(36, (height - 8 * ROW) / 2 + 8);
+        addRenderableWidget(CycleButton.onOffBuilder(c.streamOverlay).create(left, y, W * 2 + 10, H,
                 Text.tr("resincontroller.option.stream"), (b, v) -> c.streamOverlay = v));
-        addRenderableWidget(CycleButton.onOffBuilder(c.streamMenus).create(right, y, W, H,
+        y += ROW;
+        addRenderableWidget(CycleButton.onOffBuilder(c.streamMenus).create(left, y, W, H,
                 Text.tr("resincontroller.option.stream_menus"), (b, v) -> c.streamMenus = v));
+        addRenderableWidget(CycleButton.onOffBuilder(c.streamPressFx).create(right, y, W, H,
+                Text.tr("resincontroller.option.stream_fx"), (b, v) -> c.streamPressFx = v));
         y += ROW;
         List<String> bodies = hud.skins.bodyNames();
         if (!bodies.contains(c.streamSkin)) c.streamSkin = StreamSkins.DARK;

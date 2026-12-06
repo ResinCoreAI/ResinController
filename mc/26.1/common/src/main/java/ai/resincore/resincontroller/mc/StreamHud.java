@@ -11,6 +11,7 @@ import ai.resincore.resincontroller.core.input.GamepadState;
 import ai.resincore.resincontroller.core.input.PadType;
 import ai.resincore.resincontroller.core.stream.PressCounter;
 import ai.resincore.resincontroller.core.stream.StreamLayout;
+import ai.resincore.resincontroller.core.stream.StreamParts;
 import ai.resincore.resincontroller.core.stream.StreamSkins;
 import ai.resincore.resincontroller.core.ui.Theme;
 import net.minecraft.client.gui.Font;
@@ -19,8 +20,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import java.nio.file.Path;
 
 /**
- * The stream overlay: a live picture of the controller in a corner of the screen, for streams and videos. Buttons
- * light up while held, sticks move, triggers fill, and a counter can show how many presses there have been. Skins
+ * The stream overlay: a live picture of the controller in a corner of the screen, for streams and videos. The
+ * built-in controllers look like the pad in use and are drawn part by part: held buttons light up and sink, triggers
+ * slide in as they are pulled, sticks move. A burst can mark each press, and a counter can show how many there have
+ * been. Skins
  * come from {@link StreamSkins}. Off until the player turns it on, and every part of it can be turned off.
  */
 final class StreamHud {
@@ -34,6 +37,10 @@ final class StreamHud {
     final PressCounter counter = new PressCounter();
     private final Path counterFile;
     private long lastSave;
+    /** When each button was last pressed (for the press effect), 0 for not lately; and whether it was held. */
+    private final long[] pressedAt = new long[Button.values().length];
+    private final boolean[] wasDown = new boolean[Button.values().length];
+    private boolean primed;
 
     StreamHud(ResinControllerClient client, Path configDir) {
         this.client = client;
@@ -55,6 +62,18 @@ final class StreamHud {
             counter.update(client.controllers.state(), c.triggerThreshold);
         } else {
             counter.unprime();
+        }
+        if (c.streamOverlay && c.streamPressFx && client.controllers.active() != null) {
+            GamepadState state = client.controllers.state();
+            for (Button b : Button.values()) {
+                boolean down = state.down(b, c.triggerThreshold);
+                // Held when the effect came on: not a press.
+                if (down && !wasDown[b.ordinal()] && primed) pressedAt[b.ordinal()] = now;
+                wasDown[b.ordinal()] = down;
+            }
+            primed = true;
+        } else {
+            primed = false;
         }
         if (now - lastSave > SAVE_NANOS) {
             lastSave = now;
@@ -111,30 +130,35 @@ final class StreamHud {
         GamepadState state = client.controllers.state();
         Font font = client.mc.font;
 
-        Canvas body = skins.body(c.streamSkin, type, c.streamOpacity);
-        if (body != null) client.glyphs.image(g, "stream/body", body, x, y, StreamLayout.W * s, StreamLayout.H * s);
+        if (StreamSkins.realParts(c.streamSkin, c.streamButtons)) {
+            drawParts(g, x, y, s, type, state);
+        } else {
+            Canvas body = skins.body(c.streamSkin, type, c.streamOpacity);
+            if (body != null) client.glyphs.image(g, "stream/body", body, x, y, StreamLayout.W * s, StreamLayout.H * s);
 
-        for (Button b : Button.values()) {
-            float[] p = layout.place(b);
-            float size = p[2] * s, cx = x + p[0] * s, cy = y + p[1] * s;
-            boolean down = state.down(b, c.triggerThreshold);
-            if (b.isTrigger() && c.streamTriggers) {
-                float pulled = state.trigger(b == Button.LEFT_TRIGGER ? Axis.LEFT_TRIGGER : Axis.RIGHT_TRIGGER);
-                bar(g, b == Button.LEFT_TRIGGER, cx, cy, size, s, pulled);
-            }
-            if (StreamLayout.isStick(b) && c.streamSticks) {
-                boolean left = b == Button.LEFT_STICK;
-                float travel = size * 0.2f;
-                cx += clamp(state.axis(left ? Axis.LEFT_X : Axis.RIGHT_X)) * travel;
-                cy += clamp(state.axis(left ? Axis.LEFT_Y : Axis.RIGHT_Y)) * travel;
-            }
-            Canvas custom = skins.button(c.streamButtons, b, down);
-            if (custom != null) {
-                client.glyphs.image(g, "stream/" + b.id + (down ? "_pressed" : ""), custom, cx - size / 2f, cy - size / 2f, size, size);
-            } else {
-                client.glyphs.draw(g, b, type, down, cx - size / 2f, cy - size / 2f, size);
+            for (Button b : Button.values()) {
+                float[] p = layout.place(b);
+                float size = p[2] * s, cx = x + p[0] * s, cy = y + p[1] * s;
+                boolean down = state.down(b, c.triggerThreshold);
+                if (b.isTrigger() && c.streamTriggers) {
+                    float pulled = state.trigger(b == Button.LEFT_TRIGGER ? Axis.LEFT_TRIGGER : Axis.RIGHT_TRIGGER);
+                    bar(g, b == Button.LEFT_TRIGGER, cx, cy, size, s, pulled);
+                }
+                if (StreamLayout.isStick(b) && c.streamSticks) {
+                    boolean left = b == Button.LEFT_STICK;
+                    float travel = size * 0.2f;
+                    cx += clamp(state.axis(left ? Axis.LEFT_X : Axis.RIGHT_X)) * travel;
+                    cy += clamp(state.axis(left ? Axis.LEFT_Y : Axis.RIGHT_Y)) * travel;
+                }
+                Canvas custom = skins.button(c.streamButtons, b, down);
+                if (custom != null) {
+                    client.glyphs.image(g, "stream/" + b.id + (down ? "_pressed" : ""), custom, cx - size / 2f, cy - size / 2f, size, size);
+                } else {
+                    client.glyphs.draw(g, b, type, down, cx - size / 2f, cy - size / 2f, size);
+                }
             }
         }
+        if (c.streamPressFx) drawPresses(g, layout, x, y, s);
 
         if (!c.streamCounter) return;
         if (c.streamCounterEach) {
@@ -158,6 +182,48 @@ final class StreamHud {
         int tw = font.width(total);
         int ty = y + Math.round(StreamLayout.H * s) + 2;
         g.text(font, total, x + (Math.round(StreamLayout.W * s) - tw) / 2, ty, Theme.TEXT, true);
+    }
+
+    /** The built-in controller, part by part, back to front: held parts lit, triggers slid in, sticks moved. */
+    private void drawParts(GuiGraphicsExtractor g, int x, int y, float s, PadType type, GamepadState state) {
+        Config c = client.config;
+        for (String id : StreamParts.ORDER) {
+            Button b = Button.byId(id);
+            boolean down = b != null && state.down(b, c.triggerThreshold);
+            StreamParts.Part p = StreamParts.get(c.streamSkin, type, id, down, c.streamOpacity);
+            if (p == null) continue;
+            float dx = 0f, dy = 0f;
+            if (b != null && b.isTrigger() && c.streamTriggers) {
+                float pulled = state.trigger(b == Button.LEFT_TRIGGER ? Axis.LEFT_TRIGGER : Axis.RIGHT_TRIGGER);
+                dy = Math.max(0f, Math.min(1f, pulled)) * StreamParts.TRIGGER_TRAVEL;
+            }
+            if (b != null && StreamLayout.isStick(b) && c.streamSticks) {
+                boolean left = b == Button.LEFT_STICK;
+                dx = clamp(state.axis(left ? Axis.LEFT_X : Axis.RIGHT_X)) * StreamParts.STICK_TRAVEL;
+                dy = clamp(state.axis(left ? Axis.LEFT_Y : Axis.RIGHT_Y)) * StreamParts.STICK_TRAVEL;
+            }
+            client.glyphs.image(g, "stream/" + id + (down ? "_p" : ""), p.image, x + (p.x + dx) * s, y + (p.y + dy) * s, p.w * s, p.h * s);
+        }
+    }
+
+    /** The press effect round each button pressed in the last quarter second, sized to the button. */
+    private void drawPresses(GuiGraphicsExtractor g, StreamLayout layout, int x, int y, float s) {
+        Canvas[] frames = StreamParts.press();
+        if (frames.length == 0) return;
+        long now = System.nanoTime();
+        for (Button b : Button.values()) {
+            long at = pressedAt[b.ordinal()];
+            if (at == 0L) continue;
+            long f = (now - at) / StreamParts.PRESS_FRAME_NANOS;
+            if (f >= frames.length) {
+                pressedAt[b.ordinal()] = 0L;
+                continue;
+            }
+            if (f < 0) continue;
+            float[] p = layout.place(b);
+            float size = StreamParts.PRESS_SIZE * (p[2] / 2f / StreamParts.PRESS_RADIUS) * s;
+            client.glyphs.image(g, "stream/press" + f, frames[(int) f], x + p[0] * s - size / 2f, y + p[1] * s - size / 2f, size, size);
+        }
     }
 
     /** How far a trigger is pulled: a thin bar beside it, filling from the bottom. */

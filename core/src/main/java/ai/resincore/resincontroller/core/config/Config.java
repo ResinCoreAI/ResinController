@@ -62,6 +62,8 @@ public final class Config {
     public boolean streamMenus = false;
     /** Sticks move on the picture, and the triggers show how far they are pulled. */
     public boolean streamSticks = true, streamTriggers = true;
+    /** A small burst round each button as it is pressed. */
+    public boolean streamPressFx = false;
     /** A count of button presses under the picture, and on each button. */
     public boolean streamCounter = false, streamCounterEach = false;
     /** Controller and button skins: built-in names or skin folder names (see StreamSkins). */
@@ -142,6 +144,7 @@ public final class Config {
         c.streamMenus = b(p, "stream.menus", c.streamMenus);
         c.streamSticks = b(p, "stream.sticks", c.streamSticks);
         c.streamTriggers = b(p, "stream.triggers", c.streamTriggers);
+        c.streamPressFx = b(p, "stream.fx", c.streamPressFx);
         c.streamCounter = b(p, "stream.counter", c.streamCounter);
         c.streamCounterEach = b(p, "stream.counter.each", c.streamCounterEach);
         c.streamSkin = name(p, "stream.skin", c.streamSkin);
@@ -187,6 +190,7 @@ public final class Config {
         p.setProperty("stream.menus", Boolean.toString(streamMenus));
         p.setProperty("stream.sticks", Boolean.toString(streamSticks));
         p.setProperty("stream.triggers", Boolean.toString(streamTriggers));
+        p.setProperty("stream.fx", Boolean.toString(streamPressFx));
         p.setProperty("stream.counter", Boolean.toString(streamCounter));
         p.setProperty("stream.counter.each", Boolean.toString(streamCounterEach));
         p.setProperty("stream.skin", streamSkin);

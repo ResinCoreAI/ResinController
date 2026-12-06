@@ -23,14 +23,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 
-import static ai.resincore.resincontroller.core.glyph.Canvas.circle;
-import static ai.resincore.resincontroller.core.glyph.Canvas.ring;
-import static ai.resincore.resincontroller.core.glyph.Canvas.roundRect;
-import static ai.resincore.resincontroller.core.glyph.Canvas.union;
-
 /**
- * Skins for the stream overlay. Built in: a dark and a white controller (or none, buttons only), and the button
- * glyphs of each pad family. Custom skins are folders in the skins folder: {@code controller.png} for the controller,
+ * Skins for the stream overlay. Built in: a dark and a white controller drawn like the real pads ({@link StreamParts}),
+ * or none (buttons only), and the button glyphs of each pad family. Custom skins are folders in the skins folder: {@code controller.png} for the controller,
  * {@code a.png}, {@code a_pressed.png}... for buttons, and {@code layout.properties} to move buttons. A folder can
  * hold any of them; buttons it has no picture for keep the glyphs.
  */
@@ -39,7 +34,7 @@ public final class StreamSkins {
     /** Button skins that follow the pad, or one pad family. */
     public static final String AUTO = "auto";
     /** Pixels per grid unit in the built-in controller pictures. */
-    public static final int RES = 4;
+    public static final int RES = 3;
 
     private final Path dir;
     private final Map<String, Canvas> bodies = new HashMap<String, Canvas>();
@@ -89,6 +84,11 @@ public final class StreamSkins {
 
     public static boolean builtInBody(String name) {
         return DARK.equals(name) || WHITE.equals(name) || NONE.equals(name);
+    }
+
+    /** True when the overlay draws the built-in controller part by part, as it looks: a built-in body with auto buttons. */
+    public static boolean realParts(String body, String buttons) {
+        return (DARK.equals(body) || WHITE.equals(body)) && AUTO.equals(buttons);
     }
 
     public static boolean builtInButtons(String name) {
@@ -169,7 +169,7 @@ public final class StreamSkins {
         if (bodies.containsKey(key)) return bodies.get(key);
         Canvas c;
         if (DARK.equals(name) || WHITE.equals(name)) {
-            c = drawBody(StreamLayout.standard(type), WHITE.equals(name) ? WHITE_COLORS : DARK_COLORS);
+            c = StreamParts.body(name, type, RES);
         } else {
             c = load(safeName(name) ? dir.resolve(name).resolve("controller.png") : null);
         }
@@ -231,84 +231,6 @@ public final class StreamSkins {
         return out;
     }
 
-    // Built-in controller pictures.
-
-    /** outline, body, light, shade, well, well rim */
-    private static final int[] DARK_COLORS = {0xFF0B0C0F, 0xFF2A2E36, 0xFF343943, 0xFF22252C, 0xFF15171B, 0xFF3D434E};
-    private static final int[] WHITE_COLORS = {0xFF8E96A3, 0xFFEEF0F3, 0xFFFBFCFD, 0xFFDDE1E7, 0xFFC5CAD3, 0xFFFFFFFF};
-
-    /** The controller's outline in grid units. */
-    public static Canvas.Shape silhouette() {
-        return union(roundRect(6, 24, 114, 58, 16), circle(26, 62, 16), circle(94, 62, 16),
-                roundRect(10, 22, 44, 34, 7), roundRect(76, 22, 110, 34, 7));
-    }
-
-    static Canvas drawBody(StreamLayout l, int[] col) {
-        final int k = RES;
-        Canvas c = new Canvas(StreamLayout.W * k, StreamLayout.H * k);
-        final Canvas.Shape body = silhouette();
-        c.fill(scaled(shifted(body, 1.2f, 1.6f), k), 0x50000000);
-        c.fill(scaled(grown(body, 1.1f), k), col[0]);
-        c.fill(scaled(body, k), col[1]);
-        c.fill(scaled(new Canvas.Shape() {
-            @Override
-            public boolean in(float x, float y) {
-                return y < 33 && body.in(x, y + 1.5f) && body.in(x, y);
-            }
-        }, k), col[2]);
-        c.fill(scaled(new Canvas.Shape() {
-            @Override
-            public boolean in(float x, float y) {
-                return y > 64 && body.in(x, y);
-            }
-        }, k), col[3]);
-        for (Button b : new Button[]{Button.LEFT_STICK, Button.RIGHT_STICK}) {
-            float[] p = l.place(b);
-            float r = p[2] / 2f + 1.5f;
-            c.fill(scaled(circle(p[0], p[1], r), k), col[4]);
-            c.fill(scaled(ring(p[0], p[1], r, 0.6f), k), col[5]);
-        }
-        float[] up = l.place(Button.DPAD_UP), down = l.place(Button.DPAD_DOWN);
-        float[] left = l.place(Button.DPAD_LEFT), right = l.place(Button.DPAD_RIGHT);
-        float arm = up[2] / 2f + 1f;
-        c.fill(scaled(union(roundRect(up[0] - arm, up[1] - arm, down[0] + arm, down[1] + arm, 2.5f),
-                roundRect(left[0] - arm, left[1] - arm, right[0] + arm, right[1] + arm, 2.5f)), k), col[4]);
-        for (Button b : new Button[]{Button.A, Button.B, Button.X, Button.Y}) {
-            float[] p = l.place(b);
-            c.fill(scaled(circle(p[0], p[1], p[2] / 2f + 1f), k), (col[4] & 0xFFFFFF) | 0x70000000);
-        }
-        return c;
-    }
-
-    private static Canvas.Shape scaled(final Canvas.Shape s, final float k) {
-        return new Canvas.Shape() {
-            @Override
-            public boolean in(float x, float y) {
-                return s.in(x / k, y / k);
-            }
-        };
-    }
-
-    private static Canvas.Shape shifted(final Canvas.Shape s, final float dx, final float dy) {
-        return new Canvas.Shape() {
-            @Override
-            public boolean in(float x, float y) {
-                return s.in(x - dx, y - dy);
-            }
-        };
-    }
-
-    private static Canvas.Shape grown(final Canvas.Shape s, final float d) {
-        final float e = d * 0.7071f;
-        return new Canvas.Shape() {
-            @Override
-            public boolean in(float x, float y) {
-                return s.in(x, y) || s.in(x + d, y) || s.in(x - d, y) || s.in(x, y + d) || s.in(x, y - d)
-                        || s.in(x + e, y + e) || s.in(x - e, y + e) || s.in(x + e, y - e) || s.in(x - e, y - e);
-            }
-        };
-    }
-
     // Examples to start a custom skin from.
 
     /** Makes the skins folder with a read-me and two example skins to copy, unless they are already there. */
@@ -320,7 +242,7 @@ public final class StreamSkins {
             Path controller = dir.resolve("example-controller");
             if (!Files.exists(controller)) {
                 StreamLayout l = StreamLayout.standard(PadType.XBOX);
-                Png.write(drawBody(l, WHITE_COLORS), controller.resolve("controller.png"));
+                Png.write(StreamParts.body(WHITE, PadType.XBOX, RES), controller.resolve("controller.png"));
                 String layout = "# Where each button goes on a " + StreamLayout.W + " x " + StreamLayout.H
                         + " grid: centre x, centre y, size.\n# Delete the lines you don't change.\n" + l.describe();
                 Files.write(controller.resolve("layout.properties"), layout.getBytes(StandardCharsets.UTF_8));
