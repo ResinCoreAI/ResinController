@@ -68,6 +68,8 @@ public final class Config {
     public boolean streamCounter = false, streamCounterEach = false;
     /** Controller and button skins: built-in names or skin folder names (see StreamSkins). */
     public String streamSkin = "dark", streamButtons = "auto";
+    /** The built-in controller's look: "auto" follows the pad, or one of StreamParts.FAMILIES. */
+    public String streamLook = "auto";
     public float streamScale = 1f, streamOpacity = 1f;
     /** Where the overlay sits: 0 against the left (top) edge, 1 against the right (bottom) edge. */
     public float streamX = 1f, streamY = 1f;
@@ -148,6 +150,7 @@ public final class Config {
         c.streamCounter = b(p, "stream.counter", c.streamCounter);
         c.streamCounterEach = b(p, "stream.counter.each", c.streamCounterEach);
         c.streamSkin = name(p, "stream.skin", c.streamSkin);
+        c.streamLook = name(p, "stream.look", c.streamLook);
         c.streamButtons = name(p, "stream.buttons", c.streamButtons);
         c.streamScale = f(p, "stream.scale", c.streamScale, 0.5f, 4f);
         c.streamOpacity = f(p, "stream.opacity", c.streamOpacity, 0f, 1f);
@@ -194,6 +197,7 @@ public final class Config {
         p.setProperty("stream.counter", Boolean.toString(streamCounter));
         p.setProperty("stream.counter.each", Boolean.toString(streamCounterEach));
         p.setProperty("stream.skin", streamSkin);
+        p.setProperty("stream.look", streamLook);
         p.setProperty("stream.buttons", streamButtons);
         p.setProperty("stream.scale", Float.toString(streamScale));
         p.setProperty("stream.opacity", Float.toString(streamOpacity));

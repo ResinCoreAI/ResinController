@@ -17,8 +17,8 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * The built-in controllers, drawn like the real pads: an Xbox-style pad (Nintendo pads get their own face buttons on
- * it) and a PlayStation-style pad, dark or white. Each moving part is its own picture, so the overlay can light the
+ * The built-in controllers, drawn like real pads, in five looks ({@link #FAMILIES}): Xbox, PlayStation and Nintendo
+ * style, a retro pad and a cube pad, dark or white. Every look has two sticks. Each moving part is its own picture, so the overlay can light the
  * held ones, slide pulled triggers and move the sticks. The pictures come from {@code stream-<colour>-<pad>.png}
  * atlases next to this class, with a {@code .txt} file saying where each part is. They are drawn with pixelfx: the
  * sources and how to bake them again are in {@code art/stream}.
@@ -28,7 +28,10 @@ public final class StreamParts {
     public static final String[] ORDER = {"lt", "rt", "lb", "rb", "body", "dpad", "up", "down", "left", "right",
             "ls", "rs", "a", "b", "x", "y", "back", "start", "guide"};
     /** How far a fully pulled trigger slides into the pad, and a stick's travel, in grid units. */
-    public static final float TRIGGER_TRAVEL = 3f, STICK_TRAVEL = 2.2f;
+    public static final float TRIGGER_TRAVEL = 3f, STICK_TRAVEL = 2.6f;
+    /** The looks, and the setting that follows the pad in use. */
+    public static final String[] FAMILIES = {"xbox", "playstation", "nintendo", "retro", "cube"};
+    public static final String AUTO = "auto";
 
     /** A part's picture and where it goes on the {@link StreamLayout} grid. */
     public static final class Part {
@@ -45,6 +48,7 @@ public final class StreamParts {
     }
 
     private static final Map<String, Map<String, Part>> SETS = new HashMap<String, Map<String, Part>>();
+    private static final Map<String, Map<String, float[]>> PLACES = new HashMap<String, Map<String, float[]>>();
     private static final Map<String, Part> FADED = new HashMap<String, Part>();
     private static Canvas[] press;
 
@@ -57,28 +61,49 @@ public final class StreamParts {
         return "xbox";
     }
 
+    /** The look to draw: the one picked, or the pad in use's for {@link #AUTO} (and anything unknown). */
+    public static String family(String look, PadType type) {
+        for (String f : FAMILIES) if (f.equals(look)) return f;
+        return family(type);
+    }
+
+    private static String known(String family) {
+        for (String f : FAMILIES) if (f.equals(family)) return f;
+        return "xbox";
+    }
+
     /** Every part of a built-in controller (dark or white), by id; pressed pictures end in "_p". Empty if missing. */
-    public static synchronized Map<String, Part> set(String colour, PadType type) {
-        String name = "stream-" + (StreamSkins.WHITE.equals(colour) ? "white" : "dark") + "-" + family(type);
+    public static synchronized Map<String, Part> set(String colour, String family) {
+        String name = "stream-" + (StreamSkins.WHITE.equals(colour) ? "white" : "dark") + "-" + known(family);
         Map<String, Part> set = SETS.get(name);
         if (set == null) {
-            set = load(name);
+            Map<String, float[]> places = new HashMap<String, float[]>();
+            set = load(name, places);
             SETS.put(name, set);
+            if (!PLACES.containsKey(known(family))) PLACES.put(known(family), places);
         }
         return set;
+    }
+
+    /** Where a button sits on a look, {centre x, centre y, size} in grid units, as the pictures were drawn. */
+    public static synchronized float[] place(String family, Button b) {
+        if (!PLACES.containsKey(known(family))) set(StreamSkins.DARK, family);
+        Map<String, float[]> places = PLACES.get(known(family));
+        float[] p = places == null ? null : places.get(b.id);
+        return p == null ? null : p.clone();
     }
 
     /**
      * A part at rest or held, its alpha multiplied by {@code opacity}. A held part without a pressed picture is the
      * resting one; the Xbox D-pad arms only have a held picture (at rest they are part of "dpad"). Null if none.
      */
-    public static synchronized Part get(String colour, PadType type, String id, boolean pressed, float opacity) {
-        Map<String, Part> set = set(colour, type);
+    public static synchronized Part get(String colour, String family, String id, boolean pressed, float opacity) {
+        Map<String, Part> set = set(colour, family);
         String key = pressed && set.containsKey(id + "_p") ? id + "_p" : id;
         Part p = set.get(key);
         int alpha = Math.round(Math.max(0f, Math.min(1f, opacity)) * 20f);
         if (p == null || alpha >= 20) return p;
-        String fk = colour + '|' + family(type) + '|' + key + '|' + alpha;
+        String fk = colour + '|' + known(family) + '|' + key + '|' + alpha;
         Part f = FADED.get(fk);
         if (f == null) {
             f = new Part(faded(p.image, alpha / 20f), p.x, p.y, p.w, p.h);
@@ -88,8 +113,8 @@ public final class StreamParts {
     }
 
     /** The whole body picture on a {@link StreamLayout} grid at {@code k} pixels a unit, for skins to start from. */
-    public static Canvas body(String colour, PadType type, int k) {
-        Part p = set(colour, type).get("body");
+    public static Canvas body(String colour, String family, int k) {
+        Part p = set(colour, family).get("body");
         Canvas out = new Canvas(StreamLayout.W * k, StreamLayout.H * k);
         if (p == null) return out;
         float sx = (float) out.width / StreamLayout.W, sy = (float) out.height / StreamLayout.H;
@@ -128,7 +153,7 @@ public final class StreamParts {
     /** The ring starts at this radius in the effect's pixels: matched to the button's radius when drawn. */
     public static final float PRESS_RADIUS = 6f;
 
-    private static Map<String, Part> load(String name) {
+    private static Map<String, Part> load(String name, Map<String, float[]> places) {
         Map<String, Part> set = new HashMap<String, Part>();
         try {
             Canvas atlas = read(name + ".png");
@@ -145,8 +170,12 @@ public final class StreamParts {
             }
             float k = Float.parseFloat(p.getProperty("k", "3").trim());
             for (String id : p.stringPropertyNames()) {
-                if (id.equals("k")) continue;
                 String[] v = p.getProperty(id).split(",");
+                if (id.startsWith("place.") && v.length >= 3) {
+                    places.put(id.substring(6), new float[]{Float.parseFloat(v[0].trim()), Float.parseFloat(v[1].trim()), Float.parseFloat(v[2].trim())});
+                    continue;
+                }
+                if (id.indexOf('.') >= 0 || id.equals("k")) continue;
                 if (v.length < 6) continue;
                 int ax = Integer.parseInt(v[0].trim()), ay = Integer.parseInt(v[1].trim());
                 int w = Integer.parseInt(v[2].trim()), h = Integer.parseInt(v[3].trim());

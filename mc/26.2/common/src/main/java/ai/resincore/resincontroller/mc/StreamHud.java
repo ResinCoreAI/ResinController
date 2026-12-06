@@ -126,14 +126,16 @@ final class StreamHud {
         Config c = client.config;
         float s = c.streamScale;
         PadType type = StreamSkins.glyphType(c.streamButtons, client.padType());
-        StreamLayout layout = skins.layout(c.streamSkin, type);
+        // The controller's look: the one picked, or the pad in use's.
+        String look = StreamParts.family(c.streamLook, client.padType());
+        StreamLayout layout = skins.layout(c.streamSkin, look);
         GamepadState state = client.controllers.state();
         Font font = client.mc.font;
 
         if (StreamSkins.realParts(c.streamSkin, c.streamButtons)) {
-            drawParts(g, x, y, s, type, state);
+            drawParts(g, x, y, s, look, state);
         } else {
-            Canvas body = skins.body(c.streamSkin, type, c.streamOpacity);
+            Canvas body = skins.body(c.streamSkin, look, c.streamOpacity);
             if (body != null) client.glyphs.image(g, "stream/body", body, x, y, StreamLayout.W * s, StreamLayout.H * s);
 
             for (Button b : Button.values()) {
@@ -185,12 +187,12 @@ final class StreamHud {
     }
 
     /** The built-in controller, part by part, back to front: held parts lit, triggers slid in, sticks moved. */
-    private void drawParts(GuiGraphicsExtractor g, int x, int y, float s, PadType type, GamepadState state) {
+    private void drawParts(GuiGraphicsExtractor g, int x, int y, float s, String look, GamepadState state) {
         Config c = client.config;
         for (String id : StreamParts.ORDER) {
             Button b = Button.byId(id);
             boolean down = b != null && state.down(b, c.triggerThreshold);
-            StreamParts.Part p = StreamParts.get(c.streamSkin, type, id, down, c.streamOpacity);
+            StreamParts.Part p = StreamParts.get(c.streamSkin, look, id, down, c.streamOpacity);
             if (p == null) continue;
             float dx = 0f, dy = 0f;
             if (b != null && b.isTrigger() && c.streamTriggers) {

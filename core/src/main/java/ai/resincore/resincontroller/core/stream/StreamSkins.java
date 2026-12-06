@@ -134,8 +134,8 @@ public final class StreamSkins {
     }
 
     /** Where the buttons go for a controller skin: the standard places, moved by the skin's layout file if it has one. */
-    public StreamLayout layout(String body, PadType type) {
-        StreamLayout standard = StreamLayout.standard(type);
+    public StreamLayout layout(String body, String family) {
+        StreamLayout standard = StreamLayout.standard(family);
         if (builtInBody(body) || !safeName(body)) return standard;
         Properties p = layouts.get(body);
         if (p == null) {
@@ -162,14 +162,14 @@ public final class StreamSkins {
      * The controller picture, its alpha multiplied by {@code opacity}: built in at {@link #RES} pixels to a grid unit,
      * or the skin's controller.png. Null for none, or when the file can't be read.
      */
-    public Canvas body(String name, PadType type, float opacity) {
+    public Canvas body(String name, String family, float opacity) {
         if (NONE.equals(name)) return null;
         int alpha = Math.round(Math.max(0f, Math.min(1f, opacity)) * 20f);
-        String key = name + '|' + (builtInBody(name) ? type.name() : "") + '|' + alpha;
+        String key = name + '|' + (builtInBody(name) ? family : "") + '|' + alpha;
         if (bodies.containsKey(key)) return bodies.get(key);
         Canvas c;
         if (DARK.equals(name) || WHITE.equals(name)) {
-            c = StreamParts.body(name, type, RES);
+            c = StreamParts.body(name, family, RES);
         } else {
             c = load(safeName(name) ? dir.resolve(name).resolve("controller.png") : null);
         }
@@ -242,7 +242,7 @@ public final class StreamSkins {
             Path controller = dir.resolve("example-controller");
             if (!Files.exists(controller)) {
                 StreamLayout l = StreamLayout.standard(PadType.XBOX);
-                Png.write(StreamParts.body(WHITE, PadType.XBOX, RES), controller.resolve("controller.png"));
+                Png.write(StreamParts.body(WHITE, "xbox", RES), controller.resolve("controller.png"));
                 String layout = "# Where each button goes on a " + StreamLayout.W + " x " + StreamLayout.H
                         + " grid: centre x, centre y, size.\n# Delete the lines you don't change.\n" + l.describe();
                 Files.write(controller.resolve("layout.properties"), layout.getBytes(StandardCharsets.UTF_8));

@@ -294,10 +294,10 @@ final class TestDriver {
             pad.state.setTrigger(Axis.RIGHT_TRIGGER, 0f);
         });
         wait(3);
-        // Its settings screen, with the white controller and PlayStation buttons.
+        // Its settings screen, with the white controller in the retro look.
         run(() -> {
             client.config.streamSkin = "white";
-            client.config.streamButtons = "playstation";
+            client.config.streamLook = "retro";
             mc.setScreen(new StreamScreen(null));
         });
         wait(10);
@@ -310,6 +310,7 @@ final class TestDriver {
             client.config.streamPressFx = false;
             client.config.streamSkin = "dark";
             client.config.streamButtons = "auto";
+            client.config.streamLook = "auto";
             client.stream.counter.reset();
         });
         wait(3);

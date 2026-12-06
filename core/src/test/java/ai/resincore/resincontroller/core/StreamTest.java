@@ -98,7 +98,7 @@ class StreamTest {
 
     @Test
     void layoutHasEveryButtonInside() {
-        for (PadType t : PadType.values()) {
+        for (String t : StreamParts.FAMILIES) {
             StreamLayout l = StreamLayout.standard(t);
             for (Button b : Button.values()) {
                 float[] p = l.place(b);
@@ -132,17 +132,17 @@ class StreamTest {
         assertTrue(skins.buttonNames().contains("example-buttons"));
         assertFalse(skins.buttonNames().contains("example-controller"));
 
-        Canvas body = skins.body("example-controller", PadType.XBOX, 1f);
+        Canvas body = skins.body("example-controller", "xbox", 1f);
         assertEquals(StreamLayout.W * StreamSkins.RES, body.width);
         assertNotNull(skins.button("example-buttons", Button.A, true));
         assertNull(skins.button("auto", Button.A, false));
-        assertNull(skins.body(StreamSkins.NONE, PadType.XBOX, 1f));
+        assertNull(skins.body(StreamSkins.NONE, "xbox", 1f));
         // The example layout file says where things already are.
         assertArrayEquals(StreamLayout.standard(PadType.XBOX).place(Button.RIGHT_STICK),
-                skins.layout("example-controller", PadType.XBOX).place(Button.RIGHT_STICK));
+                skins.layout("example-controller", "xbox").place(Button.RIGHT_STICK));
         // Half opacity halves alpha.
-        Canvas half = skins.body(StreamSkins.DARK, PadType.XBOX, 0.5f);
-        Canvas full = skins.body(StreamSkins.DARK, PadType.XBOX, 1f);
+        Canvas half = skins.body(StreamSkins.DARK, "xbox", 0.5f);
+        Canvas full = skins.body(StreamSkins.DARK, "xbox", 1f);
         int i = (40 * StreamSkins.RES) * full.width + 60 * StreamSkins.RES;
         assertEquals(255, full.argb[i] >>> 24);
         assertEquals(128, half.argb[i] >>> 24, 1);
@@ -163,27 +163,30 @@ class StreamTest {
         assertFalse(c.streamOverlay);
         assertFalse(c.streamCounter);
         assertFalse(c.streamMenus);
+        assertEquals(StreamParts.AUTO, c.streamLook);
         c.streamOverlay = true;
         c.streamSkin = "my skin";
         c.streamScale = 2f;
+        c.streamLook = "retro";
         Path f = dir.resolve("c.properties");
         c.save(f);
         Config back = Config.load(f);
         assertTrue(back.streamOverlay);
         assertEquals("my skin", back.streamSkin);
         assertEquals(2f, back.streamScale);
+        assertEquals("retro", back.streamLook);
     }
 
     @Test
     void builtInControllersHaveEveryPart() {
         for (String colour : new String[]{StreamSkins.DARK, StreamSkins.WHITE}) {
-            for (PadType t : PadType.values()) {
+            for (String t : StreamParts.FAMILIES) {
                 java.util.Map<String, StreamParts.Part> set = StreamParts.set(colour, t);
                 assertTrue(set.containsKey("body"), colour + " " + t);
                 for (Button b : Button.values()) {
                     // Every button lights when held; the Xbox D-pad arms are part of "dpad" at rest.
                     assertNotNull(StreamParts.get(colour, t, b.id, true, 1f), colour + " " + t + " " + b.id);
-                    if (!(b.isDpad() && t != PadType.PLAYSTATION)) assertNotNull(StreamParts.get(colour, t, b.id, false, 1f), b.id);
+                    if (!(b.isDpad() && !t.equals("playstation"))) assertNotNull(StreamParts.get(colour, t, b.id, false, 1f), b.id);
                 }
                 for (StreamParts.Part p : set.values()) {
                     assertTrue(p.x >= 0 && p.y >= 0 && p.x + p.w <= StreamLayout.W + 0.01f && p.y + p.h <= StreamLayout.H + 0.01f);
@@ -191,6 +194,17 @@ class StreamTest {
             }
         }
         assertEquals(StreamParts.PRESS_FRAMES, StreamParts.press().length);
+        // Every look has two sticks, placed apart.
+        for (String t : StreamParts.FAMILIES) {
+            float[] ls = StreamParts.place(t, Button.LEFT_STICK), rs = StreamParts.place(t, Button.RIGHT_STICK);
+            assertNotNull(ls, t);
+            assertNotNull(rs, t);
+            assertTrue(Math.abs(ls[0] - rs[0]) > 10, t);
+        }
+        // The look follows the pad unless one is picked.
+        assertEquals("playstation", StreamParts.family(StreamParts.AUTO, PadType.PLAYSTATION));
+        assertEquals("nintendo", StreamParts.family("junk", PadType.NINTENDO));
+        assertEquals("cube", StreamParts.family("cube", PadType.XBOX));
         assertTrue(StreamSkins.realParts(StreamSkins.WHITE, StreamSkins.AUTO));
         assertFalse(StreamSkins.realParts(StreamSkins.WHITE, "playstation"));
         assertFalse(StreamSkins.realParts(StreamSkins.NONE, StreamSkins.AUTO));
@@ -200,9 +214,9 @@ class StreamTest {
     @Test
     void preview() throws Exception {
         String[] colours = {StreamSkins.DARK, StreamSkins.WHITE};
-        PadType[] types = {PadType.XBOX, PadType.PLAYSTATION, PadType.NINTENDO};
+        String[] types = StreamParts.FAMILIES;
         int k = StreamSkins.RES, w = StreamLayout.W * k, h = StreamLayout.H * k;
-        Canvas sheet = new Canvas(w * 4, h * 3);
+        Canvas sheet = new Canvas(w * 4, h * types.length);
         for (int row = 0; row < types.length; row++) {
             for (int col = 0; col < 4; col++) {
                 boolean held = col % 2 == 1;
@@ -212,6 +226,7 @@ class StreamTest {
                     if (p == null) continue;
                     float dy = down && id.equals("rt") ? StreamParts.TRIGGER_TRAVEL : 0f;
                     float dx = held && id.equals("ls") ? StreamParts.STICK_TRAVEL : 0f;
+                    dy += held && id.equals("rs") ? -StreamParts.STICK_TRAVEL : 0f;
                     blit(sheet, p.image, col * w + Math.round((p.x + dx) * k), row * h + Math.round((p.y + dy) * k), p.image.width, p.image.height);
                 }
             }

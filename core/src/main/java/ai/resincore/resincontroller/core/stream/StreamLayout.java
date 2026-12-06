@@ -22,6 +22,21 @@ public final class StreamLayout {
     private StreamLayout() {}
 
     public static StreamLayout standard(PadType type) {
+        return standard(StreamParts.family(type));
+    }
+
+    /** The places on one of the built-in looks ({@link StreamParts#FAMILIES}), as its pictures were drawn. */
+    public static StreamLayout standard(String family) {
+        StreamLayout l = fallback("playstation".equals(family) ? PadType.PLAYSTATION : PadType.XBOX);
+        for (Button b : Button.values()) {
+            float[] p = StreamParts.place(family, b);
+            if (p != null) l.places[b.ordinal()] = p;
+        }
+        return l;
+    }
+
+    /** Places to fall back on if the pictures' places can't be read. */
+    private static StreamLayout fallback(PadType type) {
         StreamLayout l = new StreamLayout();
         // Matches the built-in pictures (StreamParts): shoulders on top, then the face of the pad.
         if (type == PadType.PLAYSTATION) {

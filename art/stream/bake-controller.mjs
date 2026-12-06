@@ -20,7 +20,7 @@ function render(o) {
   }
   return x1 < 0 ? null : { rgba, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
-for (const family of ["xbox", "playstation", "nintendo"]) for (const colour of ["dark", "white"]) {
+for (const family of pad.FAMILIES) for (const colour of ["dark", "white"]) {
   const list = [];
   for (const id of pad.ORDER) for (const pressed of id === "body" || id === "dpad" ? [false] : [false, true]) {
     const r = render({ family, colour, part: id, pressed });
@@ -39,6 +39,9 @@ for (const family of ["xbox", "playstation", "nintendo"]) for (const colour of [
       img[((e.ay + j) * AW + e.ax + i) * 4 + c] = e.rgba[((e.y + j) * W + e.x + i) * 4 + c];
     lines.push(`${e.id} = ${e.ax}, ${e.ay}, ${e.w}, ${e.h}, ${e.x}, ${e.y}`);
   }
+  // Where each button sits, for the host's layout: place.<id> = x, y, size (grid units).
+  for (const [id, [px, py, size]] of Object.entries(pad.places(family))) lines.push(`place.${id} = ${px.toFixed(2)}, ${py.toFixed(2)}, ${size.toFixed(2)}`);
+  lines.push(`stick.travel = ${pad.STICK_TRAVEL}`);
   const name = join(OUT, `stream-${colour}-${family}`);
   writeFileSync(name + ".png", encodePNG(AW, AH, img));
   writeFileSync(name + ".txt", lines.join("\n") + "\n");

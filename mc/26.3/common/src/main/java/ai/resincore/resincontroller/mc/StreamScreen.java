@@ -5,6 +5,7 @@ package ai.resincore.resincontroller.mc;
 import ai.resincore.resincontroller.core.config.Config;
 import ai.resincore.resincontroller.core.config.GuideLayout;
 import ai.resincore.resincontroller.core.input.Button;
+import ai.resincore.resincontroller.core.stream.StreamParts;
 import ai.resincore.resincontroller.core.stream.StreamSkins;
 import ai.resincore.resincontroller.core.ui.Theme;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -14,6 +15,8 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -46,8 +49,15 @@ public final class StreamScreen extends Screen {
         final StreamHud hud = ResinControllerClient.get().stream;
         int left = width / 2 - W - 5, right = width / 2 + 5;
         int y = Math.max(36, (height - 8 * ROW) / 2 + 8);
-        addRenderableWidget(CycleButton.onOffBuilder(c.streamOverlay).create(left, y, W * 2 + 10, H,
+        addRenderableWidget(CycleButton.onOffBuilder(c.streamOverlay).create(left, y, W, H,
                 Text.tr("resincontroller.option.stream"), (b, v) -> c.streamOverlay = v));
+        List<String> looks = new ArrayList<String>();
+        looks.add(StreamParts.AUTO);
+        looks.addAll(Arrays.asList(StreamParts.FAMILIES));
+        if (!looks.contains(c.streamLook)) c.streamLook = StreamParts.AUTO;
+        addRenderableWidget(CycleButton.<String>builder(v -> skinName("look", v), c.streamLook)
+                .withValues(looks)
+                .create(right, y, W, H, Text.tr("resincontroller.option.stream_look"), (b, v) -> c.streamLook = v));
         y += ROW;
         addRenderableWidget(CycleButton.onOffBuilder(c.streamMenus).create(left, y, W, H,
                 Text.tr("resincontroller.option.stream_menus"), (b, v) -> c.streamMenus = v));
@@ -93,9 +103,9 @@ public final class StreamScreen extends Screen {
                 .bounds(right, y, W, H).build());
     }
 
-    /** A skin's name: built-in ones translated, folders as they are named. */
+    /** A skin's or look's name: built-in ones translated, folders as they are named. */
     private static Component skinName(String kind, String v) {
-        boolean builtIn = kind.equals("controller") ? StreamSkins.builtInBody(v) : StreamSkins.builtInButtons(v);
+        boolean builtIn = kind.equals("look") || (kind.equals("controller") ? StreamSkins.builtInBody(v) : StreamSkins.builtInButtons(v));
         return builtIn ? Text.tr("resincontroller.stream." + kind + "." + v) : Component.literal(v);
     }
 
