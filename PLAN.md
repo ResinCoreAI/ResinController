@@ -225,6 +225,13 @@ preprocessor (`//? if >=1.21.3`) can fold folders together later.
          constructor takes top and bottom); 1.20.1 has no `getDebugOverlay()` (`options.renderDebug`), screens draw their
          own background, and `mouseScrolled` has one amount. Forge jars carry extra methods (`getTop()` on lists), so
          check vanilla names against the Fabric build.
+   - [x] 1.19.4, 1.19.2, 1.18.2, 1.16.5 (era C3, one layer each, jars named for that version only): Fabric 38 of 38
+         checks on 1.19.4 and 37 of 37 on 1.19.2, 1.18.2 and 1.16.5 (no world creation tabs before 1.19.4); Forge 45,
+         43, 40 and 36 build. Before 1.20 drawing goes through `Gfx` (pose stack + `GuiComponent`/font). Forge before
+         1.20.5 (and NeoForge 20.2-20.4) draws the HUD with its own ForgeGui/ForgeIngameGui/ExtendedGui, which never
+         calls `Gui.render`, so the guide is drawn from `RenderGuiEvent.Post` (`RenderGameOverlayEvent.Post`, type ALL,
+         on Forge 36/40). 1.16.5 runs on Java 8 (JDK 8 toolchain, mixins at `JAVA_8`) with LWJGL 3.2.2, Gson 2.8.0 and no
+         `Slot.getContainerSlot`; its dev run greys out Multiplayer and Realms (no signed-in account).
 4. Build matrix: one entry per (loader, version list) in `versions.json`, one jar each, named as above.
 5. Depth: Linux and PlayStation rumble, updated SDL mappings shipped with the mod, radial menu for
    less used actions, gyro aiming (DualSense/Switch Pro through SDL where the game ships it),

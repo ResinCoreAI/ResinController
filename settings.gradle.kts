@@ -26,7 +26,14 @@ fun target(mc: String, loader: String) {
     include(name)
     project(":$name").projectDir = file("mc/$mc/$loader")
 }
-
+target("1.16.5", "fabric")
+target("1.16.5", "forge")
+target("1.18.2", "fabric")
+target("1.18.2", "forge")
+target("1.19.2", "fabric")
+target("1.19.2", "forge")
+target("1.19.4", "fabric")
+target("1.19.4", "forge")
 target("1.20.1", "fabric")
 target("1.20.1", "forge")
 target("1.20.2", "fabric")
