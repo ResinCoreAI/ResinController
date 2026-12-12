@@ -49,7 +49,7 @@ repositories {
 dependencies {
     minecraft("com.mojang:minecraft:$mc")
     mappings(loom.officialMojangMappings())
-    "forge"("net.minecraftforge:forge:$mc-60.0.5")
+    "forge"("net.minecraftforge:forge:$mc-60.1.18")
 }
 
 tasks.processResources {
