@@ -503,18 +503,33 @@ final class TestDriver {
         Log.info("Test FAIL: " + what + " (screen " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()) + ")");
     }
 
+    /**
+     * Holds a button for n ticks and at least two drawn frames: presses are read once a frame, and a loaded machine
+     * can draw the hidden test window less often than the game ticks.
+     */
     private void press(final Button b, final int n) {
+        final long[] from = new long[1];
         steps.add(t -> {
+            if (t == 0) from[0] = frames;
             pad.state.set(b, true);
-            return t >= n;
+            return t >= n && frames - from[0] >= 2;
         });
     }
 
+    /** Lets go of a button for at least two drawn frames, so the next press is seen as a new one. */
     private void release(final Button b) {
-        run(() -> pad.state.set(b, false));
+        final long[] from = new long[1];
+        steps.add(t -> {
+            if (t == 0) from[0] = frames;
+            pad.state.set(b, false);
+            return frames - from[0] >= 2;
+        });
     }
 
-    /** Press for three ticks, release for three. */
+    /** Frames drawn so far, to pace presses by frames as well as ticks. */
+    private long frames;
+
+    /** Press for three ticks, release for three (each at least two frames). */
     private void tap(Button b) {
         press(b, 3);
         release(b);
@@ -536,6 +551,7 @@ final class TestDriver {
     // ---- hooks ----
 
     void beforeFrame() {
+        frames++;
         long window = mc.getWindow().getWindow();
         if (org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(window, org.lwjgl.glfw.GLFW.GLFW_VISIBLE) != 0) {
             org.lwjgl.glfw.GLFW.glfwHideWindow(window);
