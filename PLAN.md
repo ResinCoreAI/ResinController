@@ -210,8 +210,14 @@ preprocessor (`//? if >=1.21.3`) can fold folders together later.
    split-screen-free multiple-pad selection, per-server binding profiles.
 
 ### Phase 3 - legacy versions (1.7.10 - 1.12.2)
-- `backend-lwjgl2` for LWJGL 2 games; era C1 common layer (`GuiScreen`, `GuiContainer`).
-- Forge 1.7.10 with RetroFuturaGradle, 1.8.9 - 1.12.2 with ForgeGradle; Mixin via MixinBooter/UniMix.
+- Done for 1.12.2 and 1.8.9 (Forge and Legacy Fabric): `backend-lwjgl2` (XInput through the game's JNA on
+  Windows, with rumble; LWJGL 2 `Controllers`/JInput elsewhere) and `mc/<ver>/{common,forge,fabric}`, MCP names.
+- They build in the nested Gradle build `legacy/` (own wrapper, Gradle 8.11 with Unimined 1.4.1; Unimined 2.x
+  cannot remap 1.8.9/1.12.2 on Gradle 9): `cd legacy; ./gradlew build` writes
+  `mc/<ver>/<loader>/build/libs/ResinController-<version>-<loader>-<ver>.jar`. The root build doesn't include it.
+- No Mixin on legacy Forge (players need no extra mods): Forge events plus reflection (MCP name, then SRG name)
+  behind `Access`; Legacy Fabric replaces `Access` with mixin accessors and hooks through mixins.
+- Left: 1.7.10, the in-game guide and quick craft on these versions.
 - `core` is Java 8, so it is reused unchanged.
 
 ### Phase 4 - old community loaders
@@ -235,6 +241,9 @@ Legacy Fabric and Ornithe for the versions Fabric itself doesn't reach.
 - Quilt: `./gradlew :mc-1.21.1-fabric:runClient -Presincontroller.test=true -Presincontroller.quilt=true`
   runs the same test on Quilt Loader (run folder `run-quilt`). Loom doesn't read Quilt's installer file,
   so the build lists Quilt's libraries and passes Quilt's own `loader.*` dev properties itself.
+- Legacy (in `legacy/`): `./gradlew :mc-1.8.9-forge:runClient -Presincontroller.test` (also `mc-1.8.9-fabric`,
+  `mc-1.12.2-forge`, `mc-1.12.2-fabric`) runs the same kind of test (31 checks). A dev-only Java agent hides the
+  LWJGL 2 window as soon as it is created; legacy Forge takes several minutes to start.
 - The test world is superflat, so the walk check needs both distance walked and full stick input.
 - `-Presincontroller.mc.<layer>=<version>` runs one layer against another version of its range
   (for example `-Presincontroller.mc.1.21.8=1.21.6`).

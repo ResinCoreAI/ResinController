@@ -590,6 +590,8 @@ final class TestDriver {
         });
     }
 
+    private int frames, framesAtTick;
+
     private void fail(String what) {
         failed++;
         Log.info("Test FAIL: " + what + " (screen " + (mc.currentScreen == null ? "none" : mc.currentScreen.getClass().getSimpleName()) + ")");
@@ -639,6 +641,7 @@ final class TestDriver {
     // ---- hooks ----
 
     void beforeFrame() {
+        frames++;
         // The watcher keeps the window hidden; say once that it is.
         if (!announcedHidden && !TestWindow.visible()) {
             announcedHidden = true;
@@ -648,7 +651,19 @@ final class TestDriver {
 
     void tick() {
         if (index >= steps.size()) return;
-        if (steps.get(index).run(ticks++)) {
+        // Several ticks can run between two frames when the game catches up; the controller is read once a frame,
+        // so a step only moves on after a frame has seen the pad.
+        if (frames == framesAtTick) return;
+        framesAtTick = frames;
+        boolean done;
+        try {
+            done = steps.get(index).run(ticks++);
+        } catch (RuntimeException e) {
+            Log.warn("Test step " + index + " threw", e);
+            fail("step " + index + " threw " + e);
+            done = true;
+        }
+        if (done) {
             index++;
             ticks = 0;
         }
