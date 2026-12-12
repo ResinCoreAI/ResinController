@@ -23,12 +23,23 @@ tasks.named<ProcessResources>("processResources") {
  * when done). Before each run the options keep the game silent and running when unfocused.
  */
 val runDir = layout.projectDirectory.dir("run/client").asFile
+// A tiny Java agent that hides the game window the moment it is created (see TestAgent).
+val testAgentJar = tasks.register<Jar>("testAgentJar") {
+    archiveFileName.set("resincontroller-test-agent.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("test-agent"))
+    from(project.extensions.getByType<SourceSetContainer>()["main"].output) {
+        include("ai/resincore/resincontroller/lwjgl2/TestWindow*.class", "ai/resincore/resincontroller/lwjgl2/TestAgent.class")
+    }
+    manifest { attributes("Premain-Class" to "ai.resincore.resincontroller.lwjgl2.TestAgent") }
+}
 tasks.matching { it.name == "runClient" }.configureEach {
     this as JavaExec
     workingDir = runDir
     if (project.hasProperty("resincontroller.test")) {
         systemProperty("resincontroller.test", "true")
         jvmArgs("-Djava.awt.headless=true")
+        dependsOn(testAgentJar)
+        jvmArgs("-javaagent:" + testAgentJar.get().archiveFile.get().asFile.absolutePath)
     }
     doFirst {
         runDir.mkdirs()

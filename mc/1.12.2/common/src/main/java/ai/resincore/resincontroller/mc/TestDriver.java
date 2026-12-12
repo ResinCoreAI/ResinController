@@ -103,7 +103,7 @@ final class TestDriver {
     TestDriver(ResinControllerClient client) {
         this.client = client;
         this.mc = client.mc;
-        TestWindow.hide();
+        TestWindow.hideSoon();
         Log.info("Test: real gamepads seen by " + client.controllers.backend().name() + ": " + client.controllers.backend().pads());
         client.controllers.setBackend(pad);
         script();
@@ -639,9 +639,8 @@ final class TestDriver {
     // ---- hooks ----
 
     void beforeFrame() {
-        // LWJGL may show the window again (resizes, mode changes): keep it hidden.
-        if (TestWindow.visible()) TestWindow.hide();
-        else if (!announcedHidden) {
+        // The watcher keeps the window hidden; say once that it is.
+        if (!announcedHidden && !TestWindow.visible()) {
             announcedHidden = true;
             Log.info("Test: game window is hidden");
         }
