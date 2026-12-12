@@ -203,6 +203,14 @@ preprocessor (`//? if >=1.21.3`) can fold folders together later.
          takes the initial value through `withInitialValue`; 26.2 moved "hide HUD" to `gui.hud.isHidden()`.
    - [x] Guide layout screen, sneak/sprint toggles, quick craft and the Options button (2026-12-06):
          every layer, 36 of 36 checks.
+   - [x] 1.21.2 - 1.21.3 (layer `1.21.3`, a copy of `1.21.4` with no code changes): Fabric 38 of 38
+         on 1.21.3 and on 1.21.2 (`-Presincontroller.mc.1.21.3=1.21.2`), NeoForge 21.3 38 of 38. The
+         NeoForge jar also lists 1.21.2 (NeoForge 21.2 only had betas; not run there).
+   - [x] Forge jars for 1.21.3, 1.21.4, 1.21.5, 1.21.6-1.21.8, 1.21.9-1.21.10 and 1.21.11, copies of the
+         1.21.1 Forge layer (Architectury Loom). Forge never released 1.21.2. The entrypoint only
+         registers the config screen through `FMLJavaModLoadingContext.registerExtensionPoint`, which
+         Forge 56+ (new event bus) kept, so it is the same on every version. Compile-only (see 1.).
+         From 1.21.9 `pack.mcmeta` uses `min_format`/`max_format` instead of `pack_format`.
 3. Era C4 back to 1.20, era C3 (1.16 - 1.19.4), era C2 (1.13 - 1.15.2), Fabric and Forge.
 4. Build matrix: one entry per (loader, version list) in `versions.json`, one jar each, named as above.
 5. Depth: Linux and PlayStation rumble, updated SDL mappings shipped with the mod, radial menu for
