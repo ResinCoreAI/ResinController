@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 Puirkle
 plugins {
-    id("net.neoforged.moddev")
+    // ModDevGradle only supports NeoForge 21 and newer, so the 1.20.x NeoForge layers build with Architectury Loom
+    // (loom.platform=neoforge in this folder's gradle.properties), like the Forge layers.
+    id("dev.architectury.loom") version "1.13-SNAPSHOT"
 }
 
 val mc = "1.20.6"
+/** Every Minecraft version this jar runs on, as the launcher reads them from the file name. */
 val mcList = "1.20.5-1.20.6"
 
 base { archivesName = "ResinController" }
@@ -25,27 +28,32 @@ sourceSets.main {
     resources.srcDir("../common/src/main/resources")
 }
 
-neoForge {
-    version = "20.6.144"
-    parchment {
-        minecraftVersion = mc
-        mappingsVersion = "2024.06.16"
-    }
+loom {
     runs {
-        create("client") {
-            client()
-            gameDirectory = file("run")
+        named("client") {
+            ideConfigGenerated(false)
+            runDir = "run"
             if (providers.gradleProperty("resincontroller.test").isPresent) {
-                jvmArguments.add("-Dresincontroller.test=true")
+                vmArg("-Dresincontroller.test=true")
             }
-            providers.gradleProperty("resincontroller.args").orNull?.split(" ")?.filter { it.isNotBlank() }?.let { jvmArguments.addAll(it) }
+            providers.gradleProperty("resincontroller.args").orNull?.split(" ")?.filter { it.isNotBlank() }?.forEach { vmArg(it) }
         }
+        named("server") { ideConfigGenerated(false) }
     }
-    mods {
-        create("resincontroller") {
-            sourceSet(sourceSets.main.get())
-        }
-    }
+}
+
+repositories {
+    maven("https://maven.parchmentmc.org") { name = "ParchmentMC" }
+    maven("https://maven.neoforged.net/releases/") { name = "NeoForged" }
+}
+
+dependencies {
+    minecraft("com.mojang:minecraft:$mc")
+    mappings(loom.layered {
+        officialMojangMappings()
+        parchment("org.parchmentmc.data:parchment-$mc:2024.06.16@zip")
+    })
+    "neoForge"("net.neoforged:neoforge:20.6.144")
 }
 
 tasks.processResources {
@@ -54,6 +62,6 @@ tasks.processResources {
     filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
 }
 
-tasks.jar {
+tasks.remapJar {
     archiveFileName = "ResinController-${project.version}-neoforge-$mcList.jar"
 }
