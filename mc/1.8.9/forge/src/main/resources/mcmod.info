@@ -1,0 +1,15 @@
+[
+  {
+    "modid": "resincontroller",
+    "name": "Resin Controller",
+    "description": "Play with a gamepad: analog movement and camera, menus with the D-pad, an on-screen keyboard, button hints and rumble.",
+    "version": "${version}",
+    "mcversion": "1.8.9",
+    "url": "https://github.com/ResinCoreAI/ResinController",
+    "authorList": ["Puirkle"],
+    "credits": "AGPL-3.0-only",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": []
+  }
+]

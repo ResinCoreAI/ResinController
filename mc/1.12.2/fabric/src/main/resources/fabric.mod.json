@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "resincontroller",
+  "version": "${version}",
+  "name": "Resin Controller",
+  "description": "Play with a gamepad: analog movement and camera, menus with the D-pad, an on-screen keyboard, button hints and rumble.",
+  "authors": ["Puirkle"],
+  "contact": {
+    "sources": "https://github.com/ResinCoreAI/ResinController"
+  },
+  "license": "AGPL-3.0-only",
+  "icon": "assets/resincontroller/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "preLaunch": ["ai.resincore.resincontroller.fabric.ResinControllerFabric"]
+  },
+  "mixins": ["resincontroller.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "${mc}"
+  },
+  "custom": {
+    "legacyfabric": {
+      "intermediary": "net.legacyfabric:intermediary:${mc}"
+    },
+    "resincontroller:loader": "Legacy Fabric (fabric-loader ${loader} or newer, Legacy Fabric intermediary for ${mc})"
+  }
+}
