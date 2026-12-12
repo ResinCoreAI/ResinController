@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "ai.resincore.resincontroller.fabric.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "client": [
+    "EntityRendererMixin",
+    "GuiButtonAccessor",
+    "GuiContainerAccessor",
+    "GuiContainerCreativeAccessor",
+    "GuiIngameMenuMixin",
+    "GuiIngameMixin",
+    "GuiOptionsMixin",
+    "GuiScreenAccessor",
+    "GuiScreenMixin",
+    "GuiSlotAccessor",
+    "GuiTextFieldAccessor",
+    "KeyBindingAccessor",
+    "MinecraftMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
