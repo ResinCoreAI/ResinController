@@ -1,0 +1,32 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "ai.resincore.resincontroller.mc.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AbstractContainerScreenAccessor",
+    "AbstractRecipeBookScreenAccessor",
+    "AbstractSliderButtonAccessor",
+    "ClientInputAccessor",
+    "CreateWorldScreenInvoker",
+    "CreativeModeInventoryScreenAccessor",
+    "GuiMixin",
+    "KeyboardHandlerInvoker",
+    "KeyboardHandlerMixin",
+    "KeyboardInputMixin",
+    "KeyMappingAccessor",
+    "MinecraftMixin",
+    "MouseHandlerInvoker",
+    "MouseHandlerMixin",
+    "OptionsScreenMixin",
+    "PauseScreenMixin",
+    "RecipeBookComponentAccessor",
+    "RecipeBookPageAccessor",
+    "ScreenMixin",
+    "TabNavigationBarAccessor",
+    "WindowMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
