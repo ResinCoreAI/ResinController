@@ -13,7 +13,8 @@ tasks.named<Jar>("jar") {
     exclude("ai/resincore/resincontroller/lwjgl2/TestAgent.class", "ai/resincore/resincontroller/lwjgl2/TestWindow*.class")
 }
 tasks.matching { it.name == "remapJar" }.configureEach {
-    (this as AbstractArchiveTask).archiveFileName.set("ResinController-${project.version}-$loader-$mc.jar")
+    (this as AbstractArchiveTask).// The launcher splits jar names on '-' and calls Legacy Fabric "legacyfabric" (ResinController-0.2.0-legacyfabric-1.8.9.jar).
+    archiveFileName.set("ResinController-${project.version}-${if (loader == "fabric") "legacyfabric" else loader}-$mc.jar")
 }
 
 tasks.named<ProcessResources>("processResources") {
