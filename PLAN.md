@@ -212,6 +212,19 @@ preprocessor (`//? if >=1.21.3`) can fold folders together later.
          Forge 56+ (new event bus) kept, so it is the same on every version. Compile-only (see 1.).
          From 1.21.9 `pack.mcmeta` uses `min_format`/`max_format` instead of `pack_format`.
 3. Era C4 back to 1.20, era C3 (1.16 - 1.19.4), era C2 (1.13 - 1.15.2), Fabric and Forge.
+   - [x] 1.20 - 1.20.6 (layers `1.20.6` for 1.20.5-1.20.6, `1.20.4` for 1.20.3-1.20.4, `1.20.2`, `1.20.1` for
+         1.20-1.20.1): Fabric 38 of 38 checks on 1.20.6, 1.20.4, 1.20.2 and 1.20.1. Java 21 for 1.20.5+, 17 below.
+         NeoForge 1.20.2-1.20.6 build with Architectury Loom (`loom.platform=neoforge`), because ModDevGradle only
+         supports NeoForge 21+; NeoForge 20.2-20.4 read `META-INF/mods.toml` (20.2 knows only `mandatory`, 20.3/20.4
+         both keys), 20.5+ `neoforge.mods.toml`; before 20.5 the config screen is `ConfigScreenHandler`. NeoForge 1.20.1
+         players use the Forge jar (range `[46,48)`). Version notes: before 1.21 `Gui.render` takes a float and
+         `ResourceLocation` is built with `new`; 1.20.6 and older keep OptionsScreen in `screens/`; before 1.20.5 the
+         Options screen is one grid (no `HeaderAndFooterLayout`), so the Controller button replaces its 26-high
+         spacer row; before 1.20.5 list scroll bars sit at a fixed x (moved right of the bindings rows); before 1.20.3
+         toast ids are the `SystemToastIds` enum (the narrator slot, 5 s) and lists are not widgets (edges in `y0`/`y1`,
+         constructor takes top and bottom); 1.20.1 has no `getDebugOverlay()` (`options.renderDebug`), screens draw their
+         own background, and `mouseScrolled` has one amount. Forge jars carry extra methods (`getTop()` on lists), so
+         check vanilla names against the Fabric build.
 4. Build matrix: one entry per (loader, version list) in `versions.json`, one jar each, named as above.
 5. Depth: Linux and PlayStation rumble, updated SDL mappings shipped with the mod, radial menu for
    less used actions, gyro aiming (DualSense/Switch Pro through SDL where the game ships it),

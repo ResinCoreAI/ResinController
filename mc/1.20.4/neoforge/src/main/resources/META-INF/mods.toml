@@ -1,0 +1,34 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "AGPL-3.0-only"
+issueTrackerURL = "https://github.com/ResinCoreAI/ResinController/issues"
+
+[[mods]]
+modId = "resincontroller"
+version = "${version}"
+displayName = "Resin Controller"
+authors = "Puirkle"
+logoFile = "assets/resincontroller/icon.png"
+displayURL = "https://github.com/ResinCoreAI/ResinController"
+description = '''
+Play Minecraft with a gamepad: movement, camera, menus with a cursor and snapping, on-screen keyboard, rumble, rebindable buttons and button glyphs. Client side only.
+'''
+
+[[mixins]]
+config = "resincontroller.mixins.json"
+
+[[dependencies.resincontroller]]
+modId = "neoforge"
+mandatory = true
+type = "required"
+versionRange = "[20.3,20.5)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.resincontroller]]
+modId = "minecraft"
+mandatory = true
+type = "required"
+versionRange = "[1.20.3,1.20.5)"
+ordering = "NONE"
+side = "CLIENT"
