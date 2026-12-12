@@ -7,7 +7,11 @@ val loader = extra["loader"] as String
 val fabricLoader = if (extra.has("fabricLoader")) extra["fabricLoader"] as String else ""
 
 // The launcher matches the Minecraft version in the file name exactly.
-tasks.named<Jar>("jar") { archiveClassifier.set("dev") }
+tasks.named<Jar>("jar") {
+    archiveClassifier.set("dev")
+    // The window-hiding test agent only runs in dev test runs (from its own jar); players' jars don't need it.
+    exclude("ai/resincore/resincontroller/lwjgl2/TestAgent.class", "ai/resincore/resincontroller/lwjgl2/TestWindow*.class")
+}
 tasks.matching { it.name == "remapJar" }.configureEach {
     (this as AbstractArchiveTask).archiveFileName.set("ResinController-${project.version}-$loader-$mc.jar")
 }
